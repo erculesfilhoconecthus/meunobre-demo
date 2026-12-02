@@ -1,0 +1,9 @@
+{
+  "name": "Meu Nobre · Painel do Barbeiro",
+  "short_name": "Meu Nobre",
+  "start_url": "painel.html",
+  "display": "standalone",
+  "background_color": "#0b0a08",
+  "theme_color": "#0b0a08",
+  "icons": [{ "src": "assets/logo.jpg", "sizes": "1001x1040", "type": "image/jpeg", "purpose": "any" }]
+}

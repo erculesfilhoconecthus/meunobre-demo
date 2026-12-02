@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meu Nobre · Painel do Barbeiro</title>
+<meta name="theme-color" content="#0b0a08">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/logo.jpg">
+<link rel="apple-touch-icon" href="assets/logo.jpg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu Nobre">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/estilo.css">
+<style>
+body{padding-bottom:env(safe-area-inset-bottom)}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+#login .cartao{width:100%;max-width:380px;padding:28px;text-align:center}
+#login img{width:110px;border-radius:50%;box-shadow:0 0 0 1px var(--ouro3);margin-bottom:12px}
+.quem{display:grid;gap:8px;margin:18px 0}
+.quem button{padding:12px;border:1px solid var(--linha);border-radius:12px;text-align:left;display:flex;justify-content:space-between}
+.quem button.on{border-color:var(--ouro);background:#221c10}
+.quem small{color:var(--suave)}
+.pin{width:100%;background:var(--preto);border:1px solid var(--linha);border-radius:10px;padding:12px;color:var(--texto);font-size:1.3rem;text-align:center;letter-spacing:.5em}
+.pin:focus{outline:none;border-color:var(--ouro)}
+.dica{color:var(--suave);font-size:.75rem;margin-top:10px}
+/* app */
+#app{display:none}
+.topo{position:sticky;top:0;z-index:30;background:rgba(11,10,8,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--linha)}
+.topo .wrap{display:flex;align-items:center;gap:12px;height:62px}
+.topo img{width:38px;height:38px;border-radius:50%}
+.topo .quem-sou{flex:1;line-height:1.2}
+.topo .quem-sou b{display:block;font-family:var(--serif);color:var(--ouro2);letter-spacing:.04em}
+.topo .quem-sou small{color:var(--suave);font-size:.75rem}
+.ico{width:40px;height:40px;border-radius:50%;border:1px solid var(--linha);display:grid;place-items:center;font-size:1.05rem;position:relative}
+.ico .bolinha{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--vermelho);color:#fff;font-size:.68rem;font-weight:700;display:none;place-items:center}
+.ico .bolinha.on{display:grid}
+.resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.resumo .cartao{padding:14px}
+.resumo small{color:var(--suave);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+.resumo b{display:block;font-family:var(--serif);color:var(--ouro2);font-size:1.4rem;margin-top:2px}
+.dias{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.dia{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--linha);font-size:.85rem;color:var(--suave)}
+.dia.on{background:var(--ouro);border-color:var(--ouro);color:#1a1408;font-weight:600}
+.abas-v{display:flex;gap:6px;margin:16px 0 4px;background:var(--preto2);border:1px solid var(--linha);border-radius:999px;padding:4px;width:fit-content}
+.abas-v button{padding:7px 16px;border-radius:999px;font-size:.85rem;color:var(--suave)}
+.abas-v button.on{background:var(--preto3);color:var(--ouro2)}
+/* agenda */
+.agenda{display:grid;gap:10px;margin:16px 0 40px}
+.ag{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:14px;position:relative;overflow:hidden}
+.ag::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ouro)}
+.ag.concluido{opacity:.55}.ag.concluido::before{background:var(--verde)}
+.ag.faltou::before{background:var(--vermelho)}.ag.faltou{opacity:.55}
+.ag.bloq::before{background:var(--suave)}.ag.bloq{background:repeating-linear-gradient(135deg,var(--preto2) 0 10px,var(--preto) 10px 20px)}
+.ag.agora{border-color:var(--ouro);box-shadow:0 0 0 1px var(--ouro),0 8px 30px rgba(212,175,95,.12)}
+.ag.novo{animation:chegou 1.6s ease}
+@keyframes chegou{0%{transform:translateX(30px);opacity:0;background:#3a2f15}40%{transform:none;opacity:1;background:#3a2f15}100%{background:inherit}}
+.ag .h{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.05rem;color:var(--ouro2)}
+.ag .h small{display:block;color:var(--suave);font-weight:400;font-size:.75rem}
+.ag .cli{font-weight:600}
+.ag .serv{color:var(--suave);font-size:.84rem;margin-top:2px}
+.ag .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ag .acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ag .acoes button,.ag .acoes a{font-size:.78rem;padding:6px 11px;border-radius:999px;border:1px solid var(--linha);text-decoration:none}
+.ag .acoes .ok{border-color:rgba(63,179,127,.5);color:var(--verde)}
+.ag .acoes .wa{border-color:rgba(37,211,102,.5);color:#25d366}
+.ag .acoes .x{color:var(--vermelho)}
+.livre-faixa{padding:10px 14px;border:1px dashed var(--linha);border-radius:12px;color:var(--suave);font-size:.82rem;display:flex;justify-content:space-between;align-items:center}
+.livre-faixa button{color:var(--ouro);font-size:.8rem}
+.vazio{text-align:center;color:var(--suave);padding:40px 0}
+/* visão do dono: colunas */
+.colunas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:16px 0 40px}
+.colunas h4{font-family:var(--serif);color:var(--ouro2);margin-bottom:8px;display:flex;justify-content:space-between}
+.colunas h4 small{color:var(--suave);font-family:var(--sans);font-weight:400}
+.mini{padding:10px 12px;margin-bottom:8px;font-size:.85rem}
+.mini b{color:var(--ouro2);font-variant-numeric:tabular-nums;margin-right:6px}
+/* aviso de instalação */
+.instala{margin-top:12px;padding:14px;display:flex;gap:12px;align-items:center;font-size:.85rem}
+.instala p{flex:1;color:var(--suave)}
+.instala b{color:var(--texto)}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.75);display:none;place-items:center;padding:16px}
+.modal.on{display:grid}
+.modal .cartao{max-width:400px;width:100%;padding:22px}
+.modal label{display:grid;gap:6px;font-size:.82rem;color:var(--suave);margin-top:12px}
+.modal input,.modal select{background:var(--preto);border:1px solid var(--linha);border-radius:10px;padding:10px;color:var(--texto);font:inherit}
+@media(max-width:480px){.resumo b{font-size:1.15rem}}
+</style>
+</head>
+<body>
+<div class="faixa-demo">Demonstração · PIN dos barbeiros: 1111, 2222, 3333 · dono: 9999. <a href="index.html" target="_blank">Abrir página do cliente</a></div>
+
+<!-- LOGIN -->
+<div id="login"><div class="cartao">
+  <img src="assets/logo.jpg" alt="Meu Nobre">
+  <h1 class="titulo" style="font-size:1.3rem">Painel do Barbeiro</h1>
+  <div class="quem" id="quem"></div>
+  <input class="pin" id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN">
+  <button class="btn btn-ouro" id="entrar" style="width:100%;margin-top:14px">Entrar</button>
+  <p class="dica">No sistema real: login individual, fica salvo no celular.</p>
+</div></div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topo"><div class="wrap">
+    <img src="assets/logo.jpg" alt="">
+    <div class="quem-sou"><b id="eu"></b><small id="relogio"></small></div>
+    <button class="ico" id="sino" title="Ativar notificações">🔔<span class="bolinha" id="bolinha">0</span></button>
+    <button class="ico" id="sair" title="Sair">⎋</button>
+  </div></div>
+
+  <div class="wrap">
+    <div class="instala cartao" id="instala">
+      <span style="font-size:1.6rem">📲</span>
+      <p><b>Use como aplicativo.</b> No celular: menu do navegador → <i>Adicionar à tela inicial</i>. No computador: ícone de instalar na barra de endereço. Depois toque no 🔔 para receber avisos.</p>
+      <button class="btn btn-linha" id="instalaBtn" style="padding:8px 14px;font-size:.8rem">Ok</button>
+    </div>
+
+    <div class="resumo">
+      <div class="cartao"><small>Atendimentos</small><b id="rQtd">0</b></div>
+      <div class="cartao"><small>Próximo</small><b id="rProx">—</b></div>
+      <div class="cartao"><small>Previsto</small><b id="rValor">R$ 0</b></div>
+    </div>
+
+    <div class="dias" id="dias"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div class="abas-v" id="visoes"></div>
+      <button class="btn btn-linha" id="bloquearBtn" style="padding:8px 14px;font-size:.82rem;margin-top:12px">⛔ Bloquear horário</button>
+    </div>
+    <div id="conteudo"></div>
+  </div>
+</div>
+
+<div class="modal" id="mBloq"><div class="cartao">
+  <h3 class="titulo">Bloquear horário</h3>
+  <p style="color:var(--suave);font-size:.85rem;margin-top:4px">Almoço, compromisso, folga… o cliente deixa de ver esse período.</p>
+  <label>Início<input type="time" id="bIni" value="12:00" step="900"></label>
+  <label>Fim<input type="time" id="bFim" value="13:00" step="900"></label>
+  <label>Motivo<input id="bMot" value="Almoço"></label>
+  <div style="display:flex;gap:10px;margin-top:18px"><button class="btn btn-linha" id="bCancelar" style="flex:1">Cancelar</button><button class="btn btn-ouro" id="bSalvar" style="flex:1">Bloquear</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/dados.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DONO = { id: "dono", nome: "Visão do dono", papel: "Todos os barbeiros", pin: "9999" };
+const st = { quem: null, sel: CONFIG.barbeiros[0].id, data: dataISO(new Date()), visao: "lista", novos: new Set(), naoLidos: 0 };
+
+/* ---- login ---- */
+function renderQuem() {
+  $("quem").innerHTML = [...CONFIG.barbeiros, DONO].map(b => `<button class="${st.sel === b.id ? "on" : ""}" data-id="${b.id}"><span>${b.nome}</span><small>${b.papel}</small></button>`).join("");
+}
+$("quem").onclick = e => { const b = e.target.closest("button"); if (!b) return; st.sel = b.dataset.id; renderQuem(); $("pin").focus(); };
+$("entrar").onclick = entrar; $("pin").onkeydown = e => { if (e.key === "Enter") entrar(); };
+function entrar() {
+  const u = [...CONFIG.barbeiros, DONO].find(b => b.id === st.sel);
+  if ($("pin").value !== u.pin) { aviso("PIN incorreto"); $("pin").value = ""; return; }
+  st.quem = u; try { localStorage.setItem("meunobre.quem", u.id); } catch {}
+  abrir();
+}
+function abrir() {
+  $("login").style.display = "none"; $("app").style.display = "block";
+  $("eu").textContent = st.quem.nome;
+  st.visao = st.quem.id === "dono" ? "colunas" : "lista";
+  try { if (localStorage.getItem("meunobre.instala") === "ok") $("instala").style.display = "none"; } catch {}
+  render();
+}
+$("sair").onclick = () => { try { localStorage.removeItem("meunobre.quem"); } catch {} location.reload(); };
+$("instalaBtn").onclick = () => { $("instala").style.display = "none"; try { localStorage.setItem("meunobre.instala", "ok"); } catch {} };
+
+/* ---- relógio ---- */
+function relogio() { const d = new Date(); $("relogio").textContent = `${DIAS_LONGOS[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]} · ${hhmm(minutosAgora())}`; }
+setInterval(() => { if (st.quem) { relogio(); render(); } }, 30000);
+
+/* ---- render ---- */
+const meus = () => st.quem.id === "dono" ? null : st.quem.id;
+function render() {
+  relogio();
+  const ags = Api.agendamentos(st.data, meus());
+  const hoje = st.data === dataISO(new Date()), agora = minutosAgora();
+  const ativos = ags.filter(a => a.status === "confirmado");
+  $("rQtd").textContent = ags.filter(a => a.status !== "faltou").length;
+  const prox = ativos.find(a => !hoje || a.fim > agora);
+  $("rProx").textContent = prox ? hhmm(prox.inicio) : "—";
+  $("rValor").textContent = moeda(ags.filter(a => a.status !== "faltou").reduce((s, a) => s + a.total, 0));
+
+  const dias = [];
+  for (let i = 0; i < CONFIG.diasAFrente; i++) { const d = new Date(); d.setDate(d.getDate() + i); dias.push(d); }
+  $("dias").innerHTML = dias.map((d, i) => { const iso = dataISO(d); const n = Api.agendamentos(iso, meus()).length;
+    return `<button class="dia ${iso === st.data ? "on" : ""}" data-d="${iso}">${i === 0 ? "Hoje" : i === 1 ? "Amanhã" : DIAS[d.getDay()] + " " + d.getDate()} · ${n}</button>`; }).join("");
+
+  const opcoes = st.quem.id === "dono" ? [["colunas", "Por barbeiro"], ["lista", "Lista"]] : [["lista", "Minha agenda"]];
+  $("visoes").innerHTML = opcoes.map(([k, t]) => `<button class="${st.visao === k ? "on" : ""}" data-v="${k}">${t}</button>`).join("");
+  $("bloquearBtn").style.display = st.quem.id === "dono" ? "none" : "";
+
+  if (st.visao === "colunas") return renderColunas();
+  renderLista(ags, hoje, agora);
+}
+function itemAg(a, hoje, agora) {
+  const servs = a.servicos.map(id => SERV_POR_ID[id].nome).join(" + ");
+  const emAndamento = hoje && a.status === "confirmado" && agora >= a.inicio && agora < a.fim;
+  const fone = a.fone.replace(/\D/g, "");
+  const tags = [a.origem === "site" ? `<span class="chip" style="color:var(--ouro2);border-color:var(--ouro3)">via site</span>` : "",
+    emAndamento ? `<span class="chip aberto" style="color:var(--verde)">em atendimento</span>` : "",
+    a.status === "concluido" ? `<span class="chip">concluído</span>` : "", a.status === "faltou" ? `<span class="chip">não compareceu</span>` : "",
+    meus() ? "" : `<span class="chip">${nomeBarbeiro(a.barbeiro)}</span>`].join("");
+  return `<div class="ag cartao ${a.status} ${emAndamento ? "agora" : ""} ${st.novos.has(a.id) ? "novo" : ""}">
+    <div class="h">${hhmm(a.inicio)}<small>até ${hhmm(a.fim)}</small></div>
+    <div><div class="cli">${a.cliente}</div><div class="serv">${servs} · <span class="ouro">${moeda(a.total)}</span></div>
+      ${a.obs ? `<div class="serv">“${a.obs}”</div>` : ""}
+      <div class="tags">${tags}</div>
+      ${a.status === "confirmado" ? `<div class="acoes">
+        <button class="ok" data-acao="concluido" data-id="${a.id}">✓ Concluir</button>
+        <a class="wa" href="https://wa.me/55${fone}" target="_blank" rel="noopener">WhatsApp</a>
+        <button data-acao="faltou" data-id="${a.id}">Faltou</button>
+        <button class="x" data-acao="cancelado" data-id="${a.id}">Cancelar</button></div>` : ""}
+    </div></div>`;
+}
+function renderLista(ags, hoje, agora) {
+  const itens = ags.map(a => ({ t: a.inicio, html: itemAg(a, hoje, agora) }));
+  if (meus()) Api.bloqueios(st.data, meus()).forEach(b => itens.push({ t: b.inicio, html:
+    `<div class="ag cartao bloq"><div class="h">${hhmm(b.inicio)}<small>até ${hhmm(b.fim)}</small></div><div><div class="cli">⛔ ${b.motivo}</div><div class="acoes"><button data-desbloq="${b.id}">Liberar horário</button></div></div></div>` }));
+  itens.sort((a, b) => a.t - b.t);
+  $("conteudo").innerHTML = `<div class="agenda">${itens.length ? itens.map(i => i.html).join("") : `<div class="vazio">Nenhum agendamento neste dia.</div>`}</div>`;
+  st.novos.clear();
+}
+function renderColunas() {
+  $("conteudo").innerHTML = `<div class="colunas">${CONFIG.barbeiros.map(b => {
+    const ags = Api.agendamentos(st.data, b.id);
+    const soma = ags.filter(a => a.status !== "faltou").reduce((s, a) => s + a.total, 0);
+    return `<div><h4>${b.nome}<small>${ags.length} · ${moeda(soma)}</small></h4>${ags.length ? ags.map(a =>
+      `<div class="mini cartao ${st.novos.has(a.id) ? "ag novo" : ""}" style="${a.status !== "confirmado" ? "opacity:.5" : ""}"><b>${hhmm(a.inicio)}</b>${a.cliente} · <span style="color:var(--suave)">${a.servicos.map(id => SERV_POR_ID[id].nome).join(" + ")}</span></div>`).join("")
+      : `<div class="vazio" style="padding:16px 0">Livre o dia todo</div>`}</div>`; }).join("")}</div>`;
+  st.novos.clear();
+}
+
+$("dias").onclick = e => { const b = e.target.closest(".dia"); if (!b) return; st.data = b.dataset.d; render(); };
+$("visoes").onclick = e => { const b = e.target.closest("button"); if (!b) return; st.visao = b.dataset.v; render(); };
+$("conteudo").onclick = e => {
+  const b = e.target.closest("[data-acao]");
+  if (b) { if (b.dataset.acao === "cancelado" && !confirm("Cancelar este agendamento? O horário volta a ficar livre no site.")) return;
+    Api.mudarStatus(b.dataset.id, b.dataset.acao); render(); return; }
+  const d = e.target.closest("[data-desbloq]"); if (d) { Api.desbloquear(d.dataset.desbloq); render(); }
+};
+
+/* ---- bloqueio ---- */
+$("bloquearBtn").onclick = () => $("mBloq").classList.add("on");
+$("bCancelar").onclick = () => $("mBloq").classList.remove("on");
+$("bSalvar").onclick = () => {
+  const m = v => { const [h, mi] = v.split(":").map(Number); return h * 60 + mi; };
+  const ini = m($("bIni").value), fim = m($("bFim").value);
+  if (fim <= ini) return aviso("O fim precisa ser depois do início.");
+  Api.bloquear(st.data, meus(), ini, fim, $("bMot").value || "Bloqueado");
+  $("mBloq").classList.remove("on"); render(); aviso("Horário bloqueado. Ele sumiu do site.");
+};
+
+/* ---- notificações ---- */
+$("sino").onclick = async () => {
+  st.naoLidos = 0; $("bolinha").classList.remove("on");
+  if (!("Notification" in window)) return aviso("Este navegador não suporta notificações. No iPhone, instale na tela inicial primeiro.");
+  const p = await Notification.requestPermission();
+  aviso(p === "granted" ? "Notificações ativadas ✔" : "Notificações bloqueadas no navegador.");
+  if (p === "granted") bip();
+};
+function bip() {
+  try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach((t, i) => { const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = i ? 1320 : 880; g.gain.setValueAtTime(.18, c.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .25);
+    o.connect(g).connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + .26); }); } catch {}
+}
+Api.ouvir(ev => {
+  if (!st.quem) return;
+  if (ev.tipo === "novo" && (!meus() || ev.ag.barbeiro === meus())) {
+    st.novos.add(ev.ag.id);
+    const txt = `${ev.ag.cliente} · ${fmtCurta(ev.ag.data)} às ${hhmm(ev.ag.inicio)} · ${ev.ag.servicos.map(id => SERV_POR_ID[id].nome).join(" + ")}`;
+    aviso("✂️ Novo agendamento: " + txt); bip(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    st.naoLidos++; $("bolinha").textContent = st.naoLidos; $("bolinha").classList.add("on");
+    if ("Notification" in window && Notification.permission === "granted") new Notification("Novo agendamento · Meu Nobre", { body: txt, icon: "assets/logo.jpg" });
+    if (ev.ag.data !== st.data) st.data = ev.ag.data;
+  }
+  render();
+});
+const fmtCurta = iso => { const d = parseISO(iso); return iso === dataISO(new Date()) ? "hoje" : `${DIAS[d.getDay()]} ${d.getDate()}/${pad(d.getMonth() + 1)}`; };
+
+function aviso(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(() => el.classList.remove("on"), 5000); }
+
+/* ---- início ---- */
+renderQuem();
+try { const q = localStorage.getItem("meunobre.quem"); const u = [...CONFIG.barbeiros, DONO].find(b => b.id === q); if (u) { st.quem = u; abrir(); } } catch {}
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
