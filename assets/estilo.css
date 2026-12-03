@@ -28,4 +28,5 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .faixa-demo a{color:var(--ouro2);font-weight:600}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(140%);background:var(--preto3);border:1px solid var(--ouro);color:var(--texto);padding:14px 18px;border-radius:12px;z-index:90;transition:transform .3s;max-width:calc(100% - 32px);box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .toast.on{transform:translateX(-50%) translateY(0)}
+.toast:not(.on){opacity:0;pointer-events:none;transition:transform .3s,opacity 0s .3s}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

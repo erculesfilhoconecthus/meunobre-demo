@@ -1,0 +1,12 @@
+{
+  "name": "Meu Nobre · Gestão",
+  "short_name": "Meu Nobre Gestão",
+  "description": "Agenda, caixa, financeiro e marketing da Barbearia Meu Nobre",
+  "start_url": "gestao.html",
+  "scope": "./",
+  "id": "gestao",
+  "display": "standalone",
+  "background_color": "#0d0c0a",
+  "theme_color": "#0d0c0a",
+  "icons": [{ "src": "assets/logo.jpg", "sizes": "1001x1040", "type": "image/jpeg", "purpose": "any" }]
+}

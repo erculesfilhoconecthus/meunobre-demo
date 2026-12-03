@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avalie seu atendimento · Meu Nobre</title>
+<meta name="theme-color" content="#0b0a08">
+<link rel="icon" href="assets/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/estilo.css">
+<style>
+body{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(ellipse at 50% 0,#2a2212 0,var(--preto) 65%)}
+.cx{width:100%;max-width:440px;padding:28px 24px;text-align:center}
+.cx img.logo{width:84px;border-radius:50%;box-shadow:0 0 0 1px var(--ouro3)}
+h1{font-family:var(--serif);color:var(--ouro2);font-size:1.3rem;margin:10px 0 4px;letter-spacing:.04em}
+.sub{color:var(--suave);font-size:.9rem}
+.estrelas{display:flex;justify-content:center;gap:6px;margin:22px 0 6px}
+.estrelas button{font-size:2.6rem;line-height:1;color:#3a3122;transition:transform .15s,color .15s}
+.estrelas button.on{color:var(--ouro)}
+.estrelas button:active{transform:scale(1.2)}
+.rot{height:20px;color:var(--ouro2);font-size:.9rem}
+textarea,input{width:100%;background:var(--preto);border:1px solid var(--linha);border-radius:12px;padding:12px;color:var(--texto);font:inherit;margin-top:14px}
+textarea:focus,input:focus{outline:none;border-color:var(--ouro)}
+label.ok{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:.82rem;color:var(--suave);margin-top:12px}
+label.ok input{width:auto;margin:2px 0 0;accent-color:var(--ouro)}
+.btn{width:100%;margin-top:18px}
+#fim{display:none}
+</style>
+</head>
+<body>
+<div class="cx cartao">
+  <div id="form">
+    <img class="logo" src="assets/logo.jpg" alt="Meu Nobre">
+    <h1>Como foi seu atendimento?</h1>
+    <p class="sub" id="quem">Sua opinião ajuda a Meu Nobre a melhorar. Leva 10 segundos.</p>
+    <input id="nome" placeholder="Seu nome" style="display:none">
+    <div class="estrelas" id="est"></div>
+    <div class="rot" id="rot"></div>
+    <textarea id="com" rows="3" placeholder="Conte o que achou (opcional)"></textarea>
+    <label class="ok"><input type="checkbox" id="pub" checked> Pode mostrar meu comentário no site da barbearia, só com meu primeiro nome.</label>
+    <button class="btn btn-ouro" id="enviar" disabled>Enviar avaliação</button>
+  </div>
+  <div id="fim">
+    <div style="font-size:3rem">👑</div>
+    <h1>Valeu demais!</h1>
+    <p class="sub">Sua avaliação chegou para a equipe da Meu Nobre.</p>
+    <a class="btn btn-linha" id="google" target="_blank" rel="noopener" style="display:none">⭐ Avaliar também no Google</a>
+    <a class="btn btn-ouro" href="index.html">Agendar o próximo</a>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="assets/dados.js"></script>
+<script src="assets/gestao-dados.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const ROT = ["", "Ruim", "Poderia ser melhor", "Bom", "Muito bom", "Perfeito!"];
+let nota = 0;
+const comanda = new URLSearchParams(location.search).get("c");
+const c = comanda && Gestao.dados().comandas.find(x => x.id === comanda);
+if (c) $("quem").innerHTML = `${c.clienteNome.split(" ")[0]}, como foi o atendimento com <b class="ouro">${nomeBarbeiro(c.profissional)}</b>?`;
+else $("nome").style.display = "";
+if (c && Gestao.dados().avaliacoes.some(a => a.comanda === comanda)) { $("form").style.display = "none"; $("fim").style.display = "block"; }
+$("est").innerHTML = [1, 2, 3, 4, 5].map(n => `<button data-n="${n}" aria-label="${n} estrelas">★</button>`).join("");
+$("est").onclick = e => { const b = e.target.closest("button"); if (!b) return; nota = +b.dataset.n;
+  document.querySelectorAll("#est button").forEach(x => x.classList.toggle("on", +x.dataset.n <= nota)); $("rot").textContent = ROT[nota]; $("enviar").disabled = false; };
+$("enviar").onclick = () => {
+  if (!c && $("nome").value.trim().length < 2) { $("toast").textContent = "Diga seu nome."; $("toast").classList.add("on"); setTimeout(() => $("toast").classList.remove("on"), 3000); return; }
+  Gestao.publicarAvaliacao({ comanda, nota, comentario: $("com").value.trim(), publicar: $("pub").checked, nome: $("nome").value.trim() });
+  const env = Gestao.dados().envios.find(e => e.auto === "avaliacao" && e.ref === comanda); if (env) { env.status = "respondido"; Gestao.salvar(); }
+  $("form").style.display = "none"; $("fim").style.display = "block";
+  // o convite do Google vai para todos, nota alta ou baixa (regra do Google: não filtrar avaliações)
+  if (CONFIG.google) { $("google").href = CONFIG.google; $("google").style.display = ""; }
+};
+</script>
+</body>
+</html>

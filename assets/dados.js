@@ -8,13 +8,21 @@
 const CONFIG = {
   nome: "Barbearia Meu Nobre",
   cidade: "Manaus · AM",
-  endereco: "Rua Rouxinol, 344 — Cidade Nova 1, Manaus/AM",
-  mapa: "https://www.google.com/maps/dir/?api=1&destination=Rua+Rouxinol+344+Cidade+Nova+1+Manaus+Amazonas",
+  endereco: "Rua Rouxinol, 344 — Conj. Cidade Nova I, Manaus/AM · CEP 69095-020",
+  referencia: "Perto do Sumaúma Park Shopping",
+  mapa: "https://www.google.com/maps/dir/?api=1&destination=Barbearia+Meu+Nobre+Rua+Rouxinol+344+Cidade+Nova+1+Manaus+Amazonas",
+  rotas: {
+    google: "https://www.google.com/maps/dir/?api=1&destination=Barbearia+Meu+Nobre+Rua+Rouxinol+344+Cidade+Nova+1+Manaus+Amazonas",
+    waze: "https://waze.com/ul?q=Rua%20Rouxinol%2C%20344%20-%20Cidade%20Nova%2C%20Manaus%20-%20AM&navigate=yes",
+    apple: "https://maps.apple.com/?daddr=Rua+Rouxinol+344,+Cidade+Nova,+Manaus+-+AM",
+    uber: "https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff%5Bformatted_address%5D=Rua%20Rouxinol%2C%20344%2C%20Cidade%20Nova%2C%20Manaus%20-%20AM&dropoff%5Bnickname%5D=Barbearia%20Meu%20Nobre",
+    embed: "https://www.google.com/maps?q=Barbearia+Meu+Nobre+Rua+Rouxinol+344+Cidade+Nova+1+Manaus+Amazonas&output=embed",
+  },
   instagram: "https://www.instagram.com/barbeariameunobree/",
-  // TROCAR: número do WhatsApp da barbearia (só dígitos, com 55 + DDD). Vazio = o cliente escolhe o contato.
-  whatsapp: "",
-  // dia da semana (0=dom) -> [abre, fecha] em minutos
-  horarios: { 0: [13 * 60 + 30, 19 * 60], 1: [540, 1260], 2: [540, 1260], 3: [540, 1260], 4: [540, 1260], 5: [540, 1260], 6: [540, 1260] },
+  // WhatsApp da barbearia (só dígitos, com 55 + DDD): (92) 98419-8224
+  whatsapp: "5592984198224",
+  // dia da semana (0=dom) -> [abre, fecha] em minutos. Seg a sáb 10h–21h, domingo 13h30–19h.
+  horarios: { 0: [13 * 60 + 30, 19 * 60], 1: [600, 1260], 2: [600, 1260], 3: [600, 1260], 4: [600, 1260], 5: [600, 1260], 6: [600, 1260] },
   passo: 15,        // grade de horários (min)
   diasAFrente: 7,   // quantos dias o cliente pode agendar
   // TROCAR: nomes e fotos reais dos barbeiros
@@ -66,6 +74,29 @@ const SERVICOS = [
 
 const SERV_POR_ID = Object.fromEntries(SERVICOS.flatMap(g => g.itens).map(s => [s.id, s]));
 
+// Combos: o que eles substituem (preços avulsos reais da tabela) — usado para mostrar a economia e sugerir troca.
+const COMBOS = {
+  "c-militar-sobr": ["corte-militar", "sobrancelha"],
+  "c-social-sobr": ["corte-social", "sobrancelha"],
+  "c-degrade-sobr": ["corte-degrade", "sobrancelha"],
+  "c-social-hidra": ["corte-social", "hidratacao"],
+  "c-tesoura-hidra": ["corte-degrade", "hidratacao", "sobrancelha"],
+  "c-corte-barbo": ["corte-degrade", "barboterapia"],
+  "c-barba-especial": ["corte-degrade", "barboterapia", "hidratacao", "sobrancelha"],
+};
+Object.entries(COMBOS).forEach(([id, partes]) => {
+  const s = SERV_POR_ID[id]; s.avulso = partes.reduce((t, p) => t + SERV_POR_ID[p].preco, 0); s.partes = partes;
+});
+// Mais pedidos (TROCAR pelos campeões reais de venda quando o dono informar)
+const DESTAQUES = ["c-degrade-sobr", "corte-degrade", "c-barba-especial", "c-corte-barbo", "barboterapia", "platinado"];
+
+// Fotos reais do Instagram da barbearia (autorizadas pelo dono)
+const GALERIA = [
+  ["t2.jpg", "Degradê + barba alinhada"], ["t4.jpg", "Degradê com risco"], ["t3.jpg", "Textura natural"],
+  ["t9.jpg", "Platinado global"], ["t5.jpg", "Social com volume"], ["t6.jpg", "Mullet com desenho"],
+  ["t7.jpg", "Barboterapia com toalha quente"], ["t8.jpg", "Atendimento Meu Nobre"],
+];
+
 /* ---------- utilidades de data ---------- */
 const pad = n => String(n).padStart(2, "0");
 const dataISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -74,7 +105,11 @@ const moeda = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const DIAS_LONGOS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-function minutosAgora() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+function minutosAgora() {
+  // Só para gerar prints da demonstração num horário de movimento (a página _cap.html grava esta chave). Fora disso, usa o relógio.
+  try { const f = localStorage.getItem("meunobre.demo.hora"); if (f) return +f; } catch {}
+  const d = new Date(); return d.getHours() * 60 + d.getMinutes();
+}
 function parseISO(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
 
 /* ---------- "banco de dados" da demonstração ---------- */
@@ -98,6 +133,7 @@ function semearExemplos() {
   for (let i = 0; i < 3; i++) {
     const d = new Date(); d.setDate(d.getDate() + i);
     const h = CONFIG.horarios[d.getDay()];
+    if (!h) continue;
     CONFIG.barbeiros.forEach((b, bi) => {
       let t = h[0] + (bi * 30) % 90;
       while (t < h[1] - 60) {
@@ -116,8 +152,25 @@ function semearExemplos() {
 
 function banco() {
   let db = lerBanco();
-  if (!db || db.criadoEm !== dataISO(new Date())) { db = semearExemplos(); gravarBanco(db); }
+  if (!db || db.criadoEm !== dataISO(new Date())) {
+    // Novo dia: refaz os exemplos, mas guarda o que foi agendado de verdade (site, balcão, telefone) de hoje em diante.
+    const reais = db ? db.agendamentos.filter(a => a.origem !== "exemplo" && a.data >= dataISO(new Date())) : [];
+    const bl = db ? db.bloqueios.filter(b => b.data >= dataISO(new Date())) : [];
+    db = semearExemplos(); db.agendamentos.push(...reais); db.bloqueios.push(...bl); db.novoDia = true; gravarBanco(db);
+  }
   return db;
+}
+
+/* Status do atendimento:
+   confirmado (agendado) → aguardando (cliente chegou) → atendimento (na cadeira) → pagamento (terminou, falta fechar a comanda) → concluido
+   faltou / cancelado. "Atrasado" não é gravado: é calculado (agendado e passou da tolerância sem o cliente chegar). */
+const STATUS = {
+  confirmado: "Agendado", aguardando: "Aguardando", atendimento: "Em atendimento", pagamento: "Aguardando pagamento",
+  concluido: "Finalizado", faltou: "Não compareceu", cancelado: "Cancelado", atrasado: "Atrasado",
+};
+function statusReal(a) {
+  if (a.status === "confirmado" && a.data === dataISO(new Date()) && minutosAgora() > a.inicio + (CONFIG.tolerancia || 10)) return "atrasado";
+  return a.status;
 }
 
 const Api = {
@@ -126,18 +179,20 @@ const Api = {
       .filter(a => a.data === data && (!barbeiroId || a.barbeiro === barbeiroId) && a.status !== "cancelado")
       .sort((a, b) => a.inicio - b.inicio);
   },
-  ocupado(data, barbeiroId, inicio, fim) {
+  ag(id) { return banco().agendamentos.find(a => a.id === id) || null; },
+  ocupado(data, barbeiroId, inicio, fim, ignorar) {
     const db = banco();
-    const conflitoAg = db.agendamentos.some(a => a.data === data && a.barbeiro === barbeiroId && a.status !== "cancelado" && inicio < a.fim && fim > a.inicio);
+    const conflitoAg = db.agendamentos.some(a => a.id !== ignorar && a.data === data && a.barbeiro === barbeiroId && a.status !== "cancelado" && a.status !== "faltou" && inicio < a.fim && fim > a.inicio);
     const conflitoBl = db.bloqueios.some(b => b.data === data && b.barbeiro === barbeiroId && inicio < b.fim && fim > b.inicio);
     return conflitoAg || conflitoBl;
   },
   // horários livres para um barbeiro (ou qualquer um) com a duração pedida
   livres(data, barbeiroId, duracao) {
     const d = parseISO(data);
-    const [abre, fecha] = CONFIG.horarios[d.getDay()];
+    const [abre, fecha] = CONFIG.horarios[d.getDay()] || [];
     const hoje = data === dataISO(new Date());
-    const minimo = hoje ? Math.ceil((minutosAgora() + 30) / CONFIG.passo) * CONFIG.passo : 0;
+    if (abre == null) return [];
+    const minimo = hoje ? Math.ceil((minutosAgora() + (CONFIG.antecedencia ?? 30)) / CONFIG.passo) * CONFIG.passo : 0;
     const ids = barbeiroId ? [barbeiroId] : CONFIG.barbeiros.map(b => b.id);
     const res = [];
     for (let t = abre; t + duracao <= fecha; t += CONFIG.passo) {
@@ -147,22 +202,32 @@ const Api = {
     }
     return res;
   },
-  criar({ data, inicio, barbeiro, servicos, cliente, fone, obs }) {
+  // origem: site | balcao (sem agendamento) | telefone (marcado pela recepção)
+  criar({ data, inicio, barbeiro, servicos, cliente, fone, obs, origem, status, clienteId }) {
     const dur = servicos.reduce((s, id) => s + SERV_POR_ID[id].dur, 0);
     const fim = inicio + dur;
     // Revalida na hora de gravar: se outra pessoa pegou o horário, recusa.
     if (Api.ocupado(data, barbeiro, inicio, fim)) throw new Error("Esse horário acabou de ser reservado por outra pessoa. Escolha outro.");
     const db = banco();
-    const ag = { id: "ag" + Date.now(), data, inicio, fim, barbeiro, servicos, cliente, fone, obs: obs || "",
-      total: servicos.reduce((s, id) => s + SERV_POR_ID[id].preco, 0), status: "confirmado", origem: "site", criado: Date.now() };
+    const ag = { id: "ag" + Date.now(), data, inicio, fim, barbeiro, servicos, cliente, fone, obs: obs || "", clienteId: clienteId || null,
+      total: servicos.reduce((s, id) => s + SERV_POR_ID[id].preco, 0), status: status || "confirmado", origem: origem || "site", criado: Date.now(), hist: [[Date.now(), status || "confirmado"]] };
     db.agendamentos.push(ag);
     gravarBanco(db, { tipo: "novo", ag });
+    if (typeof Gestao !== "undefined") Gestao.aoAgendar(ag);
     return ag;
   },
   mudarStatus(id, status) {
     const db = banco(); const a = db.agendamentos.find(x => x.id === id);
-    if (a) { a.status = status; gravarBanco(db, { tipo: "status", ag: a }); }
+    if (a) { a.status = status; (a.hist = a.hist || []).push([Date.now(), status]); if (status === "atendimento") a.iniciou = minutosAgora();
+      gravarBanco(db, { tipo: "status", ag: a }); }
+    return a;
   },
+  atualizar(id, patch) {
+    const db = banco(); const a = db.agendamentos.find(x => x.id === id);
+    if (a) { Object.assign(a, patch); gravarBanco(db, { tipo: "status", ag: a }); }
+    return a;
+  },
+  todos() { return banco().agendamentos; },
   bloquear(data, barbeiro, inicio, fim, motivo) {
     const db = banco(); db.bloqueios.push({ id: "bl" + Date.now(), data, barbeiro, inicio, fim, motivo });
     gravarBanco(db, { tipo: "bloqueio" });
@@ -172,7 +237,7 @@ const Api = {
   reiniciar() { localStorage.removeItem(CHAVE); gravarBanco(banco(), { tipo: "reset" }); },
   // avisa quando algo muda em outra aba/aparelho (na demo: outra aba do mesmo navegador)
   ouvir(cb) {
-    if (canal) canal.onmessage = e => cb(e.data);
+    if (canal) canal.addEventListener("message", e => cb(e.data));
     window.addEventListener("storage", e => { if (e.key === CHAVE && !canal) cb({ tipo: "sync" }); });
   },
 };

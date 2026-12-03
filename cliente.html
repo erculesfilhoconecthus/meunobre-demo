@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Minha conta · Meu Nobre</title>
+<meta name="description" content="Área do cliente da Barbearia Meu Nobre: seus horários, histórico, cartão fidelidade e descontos.">
+<meta name="theme-color" content="#0b0a08">
+<link rel="icon" href="assets/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/estilo.css">
+<style>
+body{background:radial-gradient(ellipse at 50% 0,#2a2212 0,var(--preto) 55%);min-height:100vh}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+.topo a.marca{display:flex;align-items:center;gap:10px;text-decoration:none}
+.topo img{width:40px;height:40px;border-radius:50%;border:1px solid var(--ouro3)}
+.topo span{font-family:var(--serif);color:var(--ouro2);letter-spacing:.1em;font-size:.95rem}
+.topo .btn{padding:8px 14px;font-size:.82rem}
+main.wrap{max-width:760px;padding-bottom:60px}
+h1{font-family:var(--serif);color:var(--ouro2);font-size:clamp(1.4rem,5vw,1.9rem);letter-spacing:.03em;line-height:1.2}
+h2{font-family:var(--serif);color:var(--ouro2);font-size:1.05rem;letter-spacing:.05em;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.sub{color:var(--suave);font-size:.92rem;margin-top:6px}
+.cx{padding:20px;margin-top:16px}
+.form{display:grid;gap:12px;margin-top:16px}
+.form label{display:grid;gap:6px;font-size:.82rem;color:var(--suave)}
+.form input{width:100%;background:var(--preto);border:1px solid var(--linha);border-radius:12px;padding:12px;color:var(--texto);font:inherit}
+.form input:focus{outline:none;border-color:var(--ouro)}
+.form .chk{display:flex;gap:8px;align-items:flex-start;font-size:.82rem}
+.form .chk input{width:auto;margin-top:2px;accent-color:var(--ouro)}
+.dois{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media(max-width:520px){.dois{grid-template-columns:1fr}}
+.vant{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.vant div{border:1px solid var(--linha);border-radius:14px;padding:12px;background:rgba(255,255,255,.02);font-size:.84rem;color:var(--suave)}
+.vant b{display:block;color:var(--ouro2);font-size:.95rem;margin-bottom:2px}
+.troca{margin-top:16px;text-align:center;font-size:.88rem;color:var(--suave)}
+.troca a{color:var(--ouro2)}
+.nota{font-size:.76rem;color:var(--suave);margin-top:10px;opacity:.8}
+.grade{display:grid;gap:16px;margin-top:8px}
+@media(min-width:760px){.grade{grid-template-columns:1fr 1fr}.grade .full{grid-column:1/-1}}
+.prox{border:1px solid var(--ouro3);border-radius:14px;padding:14px;background:rgba(212,175,95,.06);margin-bottom:10px}
+.prox b{color:var(--ouro2);font-size:1.05rem}
+.prox .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.prox .btn{padding:8px 12px;font-size:.8rem}
+.fid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 10px}
+.fid i{aspect-ratio:1;border-radius:50%;border:1.5px dashed var(--ouro3);display:grid;place-items:center;font-style:normal;font-size:1.1rem;color:transparent}
+.fid i.on{border:1.5px solid var(--ouro);background:radial-gradient(circle,#4a3a14,#1c170c);color:var(--ouro2)}
+.benef{border:1px dashed var(--ouro3);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:.86rem;color:var(--suave)}
+.benef b{color:var(--ouro2)}
+.hist{display:grid;gap:10px}
+.hist .it{border-bottom:1px solid var(--linha);padding-bottom:10px;font-size:.88rem}
+.hist .l1{display:flex;justify-content:space-between;gap:10px}
+.hist .l1 b{color:var(--texto)}
+.hist .dica{color:var(--suave);font-size:.8rem;margin-top:2px}
+.hist a{color:var(--ouro2);font-size:.8rem}
+.est{color:var(--ouro)}
+.vazio{color:var(--suave);font-size:.86rem}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<div class="faixa-demo">Demonstração · conta de exemplo: WhatsApp <b>(92) 99100-1000</b> senha <b>1234</b>. <a href="index.html">Voltar ao site</a></div>
+<div class="wrap topo">
+  <a class="marca" href="index.html"><img src="assets/logo.jpg" alt=""><span>MEU NOBRE</span></a>
+  <div><a class="btn btn-ouro" href="index.html#servicos">Agendar</a> <button class="btn btn-linha oculto" id="sair">Sair</button></div>
+</div>
+
+<main class="wrap">
+  <!-- ENTRAR -->
+  <section id="vEntrar" class="oculto">
+    <h1>Área do cliente</h1>
+    <p class="sub">Entre para ver seus horários, o histórico de atendimentos, o cartão fidelidade e os seus descontos.</p>
+    <div class="cartao cx">
+      <div class="form">
+        <label>WhatsApp<input id="eFone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(92) 9 0000-0000"></label>
+        <label>Senha<input id="eSenha" type="password" autocomplete="current-password" placeholder="••••"></label>
+        <button class="btn btn-ouro" id="eEntrar">Entrar</button>
+      </div>
+      <p class="troca">Ainda não tem conta? <a href="#criar">Criar conta e ganhar desconto</a></p>
+      <p class="troca"><a href="#" id="esqueci">Esqueci a senha</a></p>
+    </div>
+  </section>
+
+  <!-- CRIAR CONTA -->
+  <section id="vCriar" class="oculto">
+    <h1>Crie sua conta e ganhe vantagens</h1>
+    <p class="sub">É grátis e leva 1 minuto. Agendar sem conta continua liberado, mas com conta você ganha:</p>
+    <div class="vant" id="vantagens"></div>
+    <div class="cartao cx">
+      <div class="form">
+        <label>Nome completo<input id="cNome" autocomplete="name" placeholder="Seu nome e sobrenome"></label>
+        <div class="dois">
+          <label>WhatsApp<input id="cFone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(92) 9 0000-0000"></label>
+          <label>Data de nascimento<input id="cNasc" type="date" autocomplete="bday"></label>
+        </div>
+        <label>E-mail (opcional)<input id="cEmail" type="email" autocomplete="email" placeholder="voce@email.com"></label>
+        <label>Crie uma senha<input id="cSenha" type="password" autocomplete="new-password" placeholder="mínimo 4 caracteres"></label>
+        <label class="chk"><input type="checkbox" id="cOptin" checked> Quero receber lembretes do meu horário e ofertas da Meu Nobre pelo WhatsApp.</label>
+        <label class="chk"><input type="checkbox" id="cLgpd"> Li e aceito que a Meu Nobre guarde meus dados para agendamentos, histórico e vantagens. Posso pedir para apagar quando quiser.</label>
+        <button class="btn btn-ouro" id="cCriar">Criar minha conta</button>
+      </div>
+      <p class="nota">Se você já foi atendido aqui, o seu histórico aparece sozinho pelo número do WhatsApp. No sistema publicado, confirmamos o número com um código enviado no WhatsApp.</p>
+      <p class="troca">Já tem conta? <a href="#entrar">Entrar</a></p>
+    </div>
+  </section>
+
+  <!-- CONTA -->
+  <section id="vConta" class="oculto">
+    <h1 id="ola"></h1>
+    <p class="sub" id="olaSub"></p>
+    <div class="grade">
+      <div class="cartao cx full" style="margin-top:8px"><h2>📅 Meus próximos horários</h2><div id="proximos"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><a class="btn btn-ouro" href="index.html#servicos">Agendar novo horário</a><button class="btn btn-linha" id="repetir">Repetir o último serviço</button></div></div>
+      <div class="cartao cx"><h2>👑 Cartão fidelidade</h2><div id="fidelidade"></div></div>
+      <div class="cartao cx"><h2>🎁 Meus descontos</h2><div id="beneficios"></div></div>
+      <div class="cartao cx full"><h2>✂️ Histórico de atendimentos</h2><div class="hist" id="historico"></div></div>
+      <div class="cartao cx"><h2>📦 Pacotes e clube</h2><div id="pacotes"></div></div>
+      <div class="cartao cx"><h2>👤 Meus dados</h2>
+        <div class="form" style="margin-top:4px">
+          <label>Nome completo<input id="dNome"></label>
+          <label>Data de nascimento<input id="dNasc" type="date"></label>
+          <label>E-mail<input id="dEmail" type="email"></label>
+          <label>Nova senha (opcional)<input id="dSenha" type="password" placeholder="deixe em branco para manter"></label>
+          <label class="chk"><input type="checkbox" id="dOptin"> Receber lembretes e ofertas pelo WhatsApp</label>
+          <button class="btn btn-linha" id="dSalvar">Salvar meus dados</button>
+        </div></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="assets/dados.js"></script>
+<script src="assets/gestao-dados.js"></script>
+<script src="assets/cliente.js"></script>
+</body>
+</html>

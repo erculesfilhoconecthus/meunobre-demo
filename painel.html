@@ -89,7 +89,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
 <body>
-<div class="faixa-demo">Demonstração · PIN dos barbeiros: 1111, 2222, 3333 · dono: 9999. <a href="index.html" target="_blank">Abrir página do cliente</a></div>
+<div class="faixa-demo">Demonstração · PIN dos barbeiros: 1111, 2222, 3333 · dono: 9999. <a href="index.html" target="_blank">Página do cliente</a> · <a href="gestao.html" target="_blank">Sistema do dono (computador)</a></div>
 
 <!-- LOGIN -->
 <div id="login"><div class="cartao">
@@ -144,6 +144,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 <div class="toast" id="toast"></div>
 
 <script src="assets/dados.js"></script>
+<script src="assets/gestao-dados.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DONO = { id: "dono", nome: "Visão do dono", papel: "Todos os barbeiros", pin: "9999" };
@@ -199,24 +200,26 @@ function render() {
   if (st.visao === "colunas") return renderColunas();
   renderLista(ags, hoje, agora);
 }
+const COR_ST = { confirmado: "#7fb2ff", atrasado: "#f0a04b", aguardando: "#f1d48c", atendimento: "#5fd39a", pagamento: "#c59bff", concluido: "#9aa592", faltou: "#e2735f" };
 function itemAg(a, hoje, agora) {
-  const servs = a.servicos.map(id => SERV_POR_ID[id].nome).join(" + ");
-  const emAndamento = hoje && a.status === "confirmado" && agora >= a.inicio && agora < a.fim;
+  const servs = a.servicos.map(id => (SERV_POR_ID[id] || {}).nome || id).join(" + ");
+  const s = statusReal(a), emAndamento = s === "atendimento";
   const fone = a.fone.replace(/\D/g, "");
-  const tags = [a.origem === "site" ? `<span class="chip" style="color:var(--ouro2);border-color:var(--ouro3)">via site</span>` : "",
-    emAndamento ? `<span class="chip aberto" style="color:var(--verde)">em atendimento</span>` : "",
-    a.status === "concluido" ? `<span class="chip">concluído</span>` : "", a.status === "faltou" ? `<span class="chip">não compareceu</span>` : "",
+  const tags = [a.origem === "site" ? `<span class="chip" style="color:var(--ouro2);border-color:var(--ouro3)">via site</span>` : a.origem === "balcao" ? `<span class="chip">balcão</span>` : "",
+    `<span class="chip" style="color:${COR_ST[s] || "var(--suave)"};border-color:currentColor">${STATUS[s]}${s === "atrasado" ? ` · ${agora - a.inicio} min` : ""}</span>`,
     meus() ? "" : `<span class="chip">${nomeBarbeiro(a.barbeiro)}</span>`].join("");
+  const acoes = {
+    confirmado: `<button class="ok" data-acao="aguardando" data-id="${a.id}">Cliente chegou</button><a class="wa" href="https://wa.me/55${fone}" target="_blank" rel="noopener">WhatsApp</a><button class="x" data-acao="cancelado" data-id="${a.id}">Cancelar</button>`,
+    atrasado: `<button class="ok" data-acao="aguardando" data-id="${a.id}">Cliente chegou</button><a class="wa" href="https://wa.me/55${fone}?text=${encodeURIComponent(`Oi, ${a.cliente.split(" ")[0]}! Seu horário era às ${hhmm(a.inicio)}. Ainda vem?`)}" target="_blank" rel="noopener">Chamar no WhatsApp</a><button data-acao="faltou" data-id="${a.id}">Faltou</button>`,
+    aguardando: `<button class="ok" data-acao="atendimento" data-id="${a.id}">▶ Iniciar atendimento</button>`,
+    atendimento: `<button class="ok" data-acao="pagamento" data-id="${a.id}">✓ Terminei</button>`,
+  }[s];
   return `<div class="ag cartao ${a.status} ${emAndamento ? "agora" : ""} ${st.novos.has(a.id) ? "novo" : ""}">
     <div class="h">${hhmm(a.inicio)}<small>até ${hhmm(a.fim)}</small></div>
     <div><div class="cli">${a.cliente}</div><div class="serv">${servs} · <span class="ouro">${moeda(a.total)}</span></div>
       ${a.obs ? `<div class="serv">“${a.obs}”</div>` : ""}
       <div class="tags">${tags}</div>
-      ${a.status === "confirmado" ? `<div class="acoes">
-        <button class="ok" data-acao="concluido" data-id="${a.id}">✓ Concluir</button>
-        <a class="wa" href="https://wa.me/55${fone}" target="_blank" rel="noopener">WhatsApp</a>
-        <button data-acao="faltou" data-id="${a.id}">Faltou</button>
-        <button class="x" data-acao="cancelado" data-id="${a.id}">Cancelar</button></div>` : ""}
+      ${acoes ? `<div class="acoes">${acoes}</div>` : s === "pagamento" ? `<div class="serv" style="margin-top:8px">A recepção fecha a comanda e recebe.</div>` : ""}
     </div></div>`;
 }
 function renderLista(ags, hoje, agora) {
