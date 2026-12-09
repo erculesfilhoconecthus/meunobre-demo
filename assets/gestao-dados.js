@@ -88,6 +88,13 @@ function crc16Pix(p) { let crc = 0xFFFF; for (let i = 0; i < p.length; i++) { cr
 function qrSvg(texto, tam = 4) { try { const q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: tam, margin: 2, scalable: true }); } catch { return ""; } }
 const hashSenha = s => { let x = 5381; for (const c of "mn:" + s) x = ((x << 5) + x + c.charCodeAt(0)) | 0; return "h" + (x >>> 0).toString(36); };
 
+// estoque real enviado pelo dono (compra de 07/12/2026): quantidade, nome, custo e preço de venda. Mínimo para o alerta: 2 (ele pode mudar).
+const PRODUTOS_DONO = [
+  [7, "Clase A", "Cuidados", 11.99, 40], [10, "Kong", "Cuidados", 14.99, 40], [5, "Fox Verde", "Cuidados", 13.00, 40], [5, "Fox Azul", "Cuidados", 13.50, 40],
+  [3, "Óleo", "Cuidados", 15.00, 35], [14, "Leave-in", "Cuidados", 19.50, 40], [11, "Perfume", "Perfumaria", 17.50, 35], [4, "Shampoo Clase A", "Cuidados", 22.00, 40],
+  [3, "Pomada P", "Cuidados", 16.75, 30], [5, "Kit Barba", "Kits", 60.00, 100],
+].map(([estoque, nome, cat, custo, preco], i) => ({ id: "e" + (i + 1), nome, cat, custo, preco, estoque, minimo: 2, fornecedor: "f1", ativo: true }));
+
 /* ---------- semente determinística (a demo nasce igual em qualquer computador) ---------- */
 function rnd(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -131,14 +138,10 @@ function semearGestao() {
       { id: "b0", nome: "Jinor Colmenares", papel: "Barbeiro", especialidade: "", comissao: 50, comissaoVenda: 10, foto: "assets/equipe/jinor.jpg?v=3", fone: "", ativo: true },
       { id: "b1", nome: "Eliezer Simanca", papel: "Barbeiro", especialidade: "", comissao: 60, comissaoVenda: 10, foto: "assets/equipe/eliezer.jpg", fone: "", ativo: true },
       // Vinicius só atende de manhã (09/12): faixa 10:00–12:00 até o dono confirmar o horário dele
-      { id: "b2", nome: "Vinicius", papel: "Barbeiro", especialidade: "", comissao: 50, comissaoVenda: 10, foto: "", fone: "", ativo: true, atendeDe: "10:00", atendeAte: "12:00" },
+      { id: "b2", nome: "Vinicius Castro", papel: "Barbeiro", especialidade: "", comissao: 50, comissaoVenda: 10, foto: "assets/equipe/vinicius.jpg", fone: "", ativo: true, atendeDe: "10:00", atendeAte: "12:00" },
     ],
     servicos: {}, servicosExtra: [],
-    produtos: [
-      ["Pomada efeito matte", "Cuidados", 18, 45, 14, 5], ["Óleo para barba", "Cuidados", 22, 55, 3, 4], ["Shampoo para barba", "Cuidados", 15, 39, 9, 4],
-      ["Balm pós-barba", "Cuidados", 16, 42, 6, 3], ["Cera em pó", "Cuidados", 14, 35, 11, 4], ["Pente de madeira", "Acessórios", 6, 20, 15, 5],
-      ["Refrigerante lata", "Bebidas", 3, 6, 30, 12], ["Água mineral", "Bebidas", 1.2, 3, 40, 12], ["Cerveja long neck", "Bebidas", 5, 10, 22, 12],
-    ].map(([nome, cat, custo, preco, estoque, minimo], i) => ({ id: "p" + (i + 1), nome, cat, custo, preco, estoque, minimo, fornecedor: cat === "Bebidas" ? "f2" : "f1", ativo: true })),
+    produtos: PRODUTOS_DONO.map(p => ({ ...p })),
     fornecedores: [
       { id: "f1", nome: "Distribuidora de cosméticos (exemplo)", categoria: "Produtos", contato: "Vendedor", fone: "(92) 3000-0001", obs: "" },
       { id: "f2", nome: "Distribuidora de bebidas (exemplo)", categoria: "Bebidas", contato: "", fone: "(92) 3000-0002", obs: "" },
@@ -180,7 +183,7 @@ function semearGestao() {
       { id: "u2", nome: "Recepção", login: "recepcao", senha: "1234", perfil: "Recepção", permissoes: PERFIS["Recepção"], ativo: true },
       // logins dos barbeiros (app do barbeiro). O dono cria e troca as senhas em Cadastros → Equipe e senhas.
       { id: "u3", nome: "Eliezer Simanca", login: "eliezer", senha: "", senhaH: hashSenha("1111"), perfil: "Barbeiro", prof: "b1", permissoes: [], ativo: true },
-      { id: "u4", nome: "Vinicius", login: "vinicius", senha: "", senhaH: hashSenha("2222"), perfil: "Barbeiro", prof: "b2", permissoes: [], ativo: true },
+      { id: "u4", nome: "Vinicius Castro", login: "vinicius", senha: "", senhaH: hashSenha("2222"), perfil: "Barbeiro", prof: "b2", permissoes: [], ativo: true },
       // Jinor como funcionário (09/12): também tem o app do barbeiro com os ganhos dele (o login "dono" continua para a gestão)
       { id: "u5", nome: "Jinor Colmenares", login: "jinor", senha: "", senhaH: hashSenha("3333"), perfil: "Barbeiro", prof: "b0", permissoes: [], ativo: true },
     ],
@@ -369,6 +372,18 @@ const Gestao = {
     if (this._g) return this._g;
     let g = null; try { g = JSON.parse(localStorage.getItem(GKEY)); } catch {}
     if (!g || g.versao !== 8) { g = semearGestao(); this._g = g; this.salvar(); }
+    // ajuste sem recriar a demo (09/12): foto e sobrenome do Vinicius em quem já tinha os dados salvos
+    if (!(g.ajustes && g.ajustes.vinicius)) {
+      const b2 = (g.profissionais || []).find(p => p.id === "b2"), u4 = (g.usuarios || []).find(u => u.prof === "b2");
+      if (b2 && !b2.foto) { b2.foto = "assets/equipe/vinicius.jpg"; if (b2.nome === "Vinicius") b2.nome = "Vinicius Castro"; }
+      if (u4 && u4.nome === "Vinicius") u4.nome = "Vinicius Castro";
+      g.ajustes = { ...(g.ajustes || {}), vinicius: 1 }; this._g = g; this.salvar();
+    }
+    // estoque real do dono (09/12): troca os produtos de exemplo pelos dele, uma vez só (as vendas antigas guardam nome e custo)
+    if (!(g.ajustes && g.ajustes.estoque0712)) {
+      g.produtos = PRODUTOS_DONO.map(p => ({ ...p }));
+      g.ajustes = { ...(g.ajustes || {}), estoque0712: 1 }; this._g = g; this.salvar();
+    }
     this._g = g; return g;
   },
   salvar(evento) {

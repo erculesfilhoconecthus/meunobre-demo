@@ -31,7 +31,7 @@ const CONFIG = {
   barbeiros: [
     { id: "b0", nome: "Jinor Colmenares", papel: "Barbeiro", foto: "assets/equipe/jinor.jpg?v=3" },
     { id: "b1", nome: "Eliezer Simanca", papel: "Barbeiro", foto: "assets/equipe/eliezer.jpg" },
-    { id: "b2", nome: "Vinicius", papel: "Barbeiro", atendeDe: "10:00", atendeAte: "12:00" },
+    { id: "b2", nome: "Vinicius Castro", papel: "Barbeiro", foto: "assets/equipe/vinicius.jpg", atendeDe: "10:00", atendeAte: "12:00" },
   ],
 };
 
@@ -110,9 +110,13 @@ const ESTILOS = [
   ["social-infantil.jpg", "Social Infantil", "corte-infantil"],
 ].map(([arq, nome, serv]) => ({ arq, nome, serv }));
 // Vídeos curtos da barbearia (sem som automático; o cliente toca se quiser)
+// ordem pedida pelo dono (09/12): o corte primeiro, depois as 2 de barba e por último as colorações
 const VIDEOS = [
+  { arq: "video-corte-01.mp4", capa: "video-corte-01.jpg", titulo: "Corte social com barba" },
   { arq: "video-degrade.mp4", capa: "video-degrade.jpg", titulo: "Degradê com barba alinhada" },
   { arq: "video-barba.mp4", capa: "video-barba.jpg", titulo: "Acabamento da barba na máquina" },
+  { arq: "video-coloracao-01.mp4", capa: "video-coloracao-01.jpg", titulo: "Coloração platinada" },
+  { arq: "video-coloracao-02.mp4", capa: "video-coloracao-02.jpg", titulo: "Luzes nos cachos" },
 ];
 
 /* ---------- utilidades de data ---------- */
