@@ -88,7 +88,7 @@ function semearGestao() {
   const R = rnd(2026), pick = arr => arr[Math.floor(R() * arr.length)];
   const hoje = hojeISO(), H = new Date();
   const g = {
-    versao: 6, criado: hoje,
+    versao: 7, criado: hoje,
     negocio: {
       nome: CONFIG.nome, slogan: "A arte de transformar pessoas.", cidade: CONFIG.cidade, endereco: CONFIG.endereco, referencia: CONFIG.referencia,
       sobre: "Mais do que um corte: um momento seu. Profissionais especializados e atendimento com hora marcada, para você entrar, relaxar e sair outra pessoa.",
@@ -96,19 +96,21 @@ function semearGestao() {
       horarios: JSON.parse(JSON.stringify(CONFIG.horarios)),
       galeria: GALERIA.map(([arq, cap]) => ({ arq, cap })),
     },
-    config: { antecedencia: 30, passo: 30, diasAFrente: 7, tolerancia: 5, comissaoPadrao: 50, comissaoVendaPadrao: 10, formas: FORMAS_PADRAO,
+    config: { antecedencia: 30, passo: 30, diasAFrente: 7, tolerancia: 0, comissaoPadrao: 50, comissaoVendaPadrao: 10, formas: FORMAS_PADRAO,
       fidelidade: { ativo: true, meta: 10, premio: "Corte Social grátis" }, avaliacaoAuto: true, somNovo: true,
       // Área do cliente: quem cria conta no site ganha o cartão fidelidade e um desconto de boas-vindas
       conta: { fidSoCadastrados: true, descontoCadastro: 10 },
       suporte: { nome: "Suporte do sistema", whatsapp: "" },
       // Regras do agendamento online (Gestão → Cadastros → Agendamento online)
       regras: {
-        sinal: { ativo: false, tipo: "%", valor: 30, tipoChave: "", chave: "", nome: "", cidade: "MANAUS", prazoMin: 30, devolverAteH: 2 },
-        cliente: { cancelar: true, remarcar: true, ateH: 2 },
-        bloqueio: { faltas: 2 },
+        // Pedido do dono (09/12): sinal de 50% do serviço; cancelar ou remarcar até 40 min antes, senão perde o sinal.
+        // Chave Pix = CNPJ enviado por ele (confere com o QR Code do banco). O nome no site é o da barbearia.
+        sinal: { ativo: true, tipo: "%", valor: 50, tipoChave: "doc", chave: "54.836.881/0001-04", nome: "BARBEARIA MEU NOBRE", cidade: "MANAUS", prazoMin: 30, devolverAteMin: 40 },
+        cliente: { cancelar: true, remarcar: true, ateMin: 40 },
+        // sem punição além do sinal (pedido do dono): bloqueio desligado
+        bloqueio: { faltas: 0 },
         campos: [
-          { id: "cx1", rotulo: "É a sua primeira vez na Meu Nobre?", tipo: "simnao", opcoes: "", obrigatorio: false, ativo: true },
-          { id: "cx2", rotulo: "Tem alergia ou sensibilidade na pele?", tipo: "texto", opcoes: "", obrigatorio: false, ativo: true },
+          { id: "cx2", rotulo: "Tem alguma alergia?", tipo: "texto", opcoes: "", obrigatorio: false, ativo: true },
         ],
       } },
     // folgas, férias e feriados por período (prof "" = barbearia inteira)
@@ -116,10 +118,11 @@ function semearGestao() {
     solicitacoes: [],
     // comissao = % sobre serviços; comissaoVenda = % sobre produtos e pacotes que o barbeiro vender (valores do dono em 08/12)
     profissionais: [
-      // Jinor é o dono e também atende: comissão 0 (o ganho dele é o resultado da casa). Fotos enviadas em 08/12.
-      { id: "b0", nome: "Jinor Colmenares", papel: "Dono e barbeiro", especialidade: "", comissao: 0, comissaoVenda: 0, foto: "assets/equipe/jinor.jpg?v=3", fone: "", ativo: true },
+      // Jinor (09/12): entra como barbeiro, 50% igual aos outros; o resto fica para a barbearia. No site ninguém aparece como dono.
+      { id: "b0", nome: "Jinor Colmenares", papel: "Barbeiro", especialidade: "", comissao: 50, comissaoVenda: 10, foto: "assets/equipe/jinor.jpg?v=3", fone: "", ativo: true },
       { id: "b1", nome: "Eliezer Simanca", papel: "Barbeiro", especialidade: "", comissao: 60, comissaoVenda: 10, foto: "assets/equipe/eliezer.jpg", fone: "", ativo: true },
-      { id: "b2", nome: "Vinicius", papel: "Barbeiro", especialidade: "", comissao: 50, comissaoVenda: 10, foto: "", fone: "", ativo: true },
+      // Vinicius só atende de manhã (09/12): faixa 10:00–12:00 até o dono confirmar o horário dele
+      { id: "b2", nome: "Vinicius", papel: "Barbeiro", especialidade: "", comissao: 50, comissaoVenda: 10, foto: "", fone: "", ativo: true, atendeDe: "10:00", atendeAte: "12:00" },
     ],
     servicos: {}, servicosExtra: [],
     produtos: [
@@ -142,11 +145,13 @@ function semearGestao() {
       { id: "pr2", nome: "Volta pra Meu Nobre", tipo: "%", valor: 15, cupom: "VOLTA15", validade: "", site: false, auto: "falta", ativo: true },
       { id: "pr3", nome: "Terça do degradê", tipo: "R$", valor: 5, cupom: "TERCA5", validade: somaDias(hoje, 30), site: true, auto: "", ativo: true, texto: "Toda terça, Corte Degradê com R$ 5 de desconto. Diga o cupom TERCA5 no atendimento." },
     ],
-    /* Pedido do dono (08/12): desativar as assinaturas e focar no pacote Clube Nobre: 4 cortes que avulsos dariam R$ 140, no pacote R$ 120 (exemplo dele).
-       As assinaturas ficam guardadas como inativas, fora do site, caso ele queira voltar com elas. */
+    /* Pacotes (áudio do dono, 09/12): militar, social, degradê e tesoura; 4 cortes pelo preço de 3 (economiza 1 corte).
+       Começam só em janeiro: ficam desligados e fora do site até ele mandar os detalhes e ligar. Corte + barba não entra.
+       As assinaturas continuam guardadas como inativas (pedido de 08/12). */
     pacotes: [
-      { id: "pk1", nome: "Clube Nobre", tipo: "pacote", preco: 120, servicos: "corte-social", qtd: 4, validade: 60, site: true, destaque: true,
-        beneficios: "4 cortes por R$ 120 (avulso sairia R$ 140)\nEconomia de R$ 20\nUse quando quiser, em até 60 dias\nSaldo acompanhado na sua conta", ativo: true, proposta: false },
+      ...[["pk1", "Pacote Militar", "corte-militar"], ["pk4", "Pacote Social", "corte-social"], ["pk5", "Pacote Degradê", "corte-degrade"], ["pk6", "Pacote na Tesoura", "corte-tesoura"]].map(([id, nome, sv]) => {
+        const av = SERV_POR_ID[sv].preco; return { id, nome, tipo: "pacote", preco: av * 3, servicos: sv, qtd: 4, validade: 60, site: false, destaque: sv === "corte-degrade",
+          beneficios: `4 cortes por ${"R$ " + av * 3} (avulso sairia ${"R$ " + av * 4})\nEconomia de 1 corte\nUse quando quiser, em até 60 dias\nSaldo acompanhado na sua conta`, ativo: false, proposta: true }; }),
       { id: "pk2", nome: "Nobre Corte (assinatura)", tipo: "assinatura", preco: 99, servicos: "corte-social,corte-degrade,pezinho", qtd: 0, validade: 30, site: false, destaque: false, beneficios: "Cortes ilimitados (seg a qui)\nPezinho incluso", ativo: false, proposta: true },
       { id: "pk3", nome: "Nobre Completo (assinatura)", tipo: "assinatura", preco: 169, servicos: "c-corte-barbo,sobrancelha", qtd: 0, validade: 30, site: false, destaque: false, beneficios: "Cortes + barba ilimitados (seg a qui)", ativo: false, proposta: true },
     ],
@@ -224,17 +229,7 @@ function semearGestao() {
       fecharComandaEm(g, { id: "cm" + iso.replace(/-/g, "") + "r" + i, data: iso, hora: 600, clienteId: id, clienteNome: cli.nome, profissional: "b1", itens: [{ tipo: "s", id: s.id, nome: s.nome, qtd: 1, preco: s.preco, custo: 0 }],
         desconto: 0, cupom: "", pagamentos: [{ forma: "pix", valor: s.preco }], origem: "site", status: "aberta" }, { semEstoque: true }); });
   }
-  /* Clube Nobre de exemplo: venda do pacote e os usos, tudo por comanda (gera saldo, histórico de uso e comissão) */
-  const pk = g.pacotes[0], corte = SERV_POR_ID["corte-social"];
-  [["c7", -52, "b1", 4], ["c12", -33, "b2", 3], ["c19", -18, "b1", 2], ["c26", -6, "b2", 1], ["c33", -2, "b1", 0]].forEach(([cid, d0, prof, usos], j) => {
-    const cli = g.clientes.find(c => c.id === cid), dia = somaDias(hoje, d0);
-    fecharComandaEm(g, { id: `cm${dia.replace(/-/g, "")}pk${j}`, data: dia, hora: 660 + j * 60, clienteId: cid, clienteNome: cli.nome, profissional: prof,
-      itens: [{ tipo: "venda-pac", id: pk.id, nome: pk.nome, qtd: 1, preco: pk.preco, custo: 0 }], desconto: 0, cupom: "", pagamentos: [{ forma: j % 2 ? "pix" : "debito", valor: pk.preco }], origem: "balcao", status: "aberta" }, { semEstoque: true });
-    const pv = g.pacotesVendidos[g.pacotesVendidos.length - 1];
-    for (let u = 0; u < usos; u++) { const du = somaDias(dia, u * 12); if (du >= hoje) break;
-      fecharComandaEm(g, { id: `cm${du.replace(/-/g, "")}pu${j}${u}`, data: du, hora: 720 + u * 30, clienteId: cid, clienteNome: cli.nome, profissional: u % 2 ? "b2" : prof,
-        itens: [{ tipo: "pac", id: corte.id, nome: corte.nome + " (pacote)", qtd: 1, preco: 0, custo: 0, ref: pv.id, valorRef: r2(pk.preco / pk.qtd) }], desconto: 0, cupom: "", pagamentos: [], origem: "site", status: "aberta" }, { semEstoque: true }); }
-  });
+  /* Pacotes só começam em janeiro (pedido do dono, 09/12): a demonstração não traz vendas de pacote. */
 
   /* Comandas antigas viram avaliações de exemplo (nunca vão para o site) */
   const comentarios = ["Melhor degradê da Cidade Nova.", "Atendimento top, pontual no horário.", "Ambiente muito bom, voltarei.", "Barboterapia sensacional!", "Muito caprichoso no acabamento.",
@@ -295,6 +290,8 @@ function semearGestao() {
 }
 
 /* ===================== regras de negócio ===================== */
+// 40 → "40 min"; 120 → "2h"; 90 → "1h30"
+function txtPrazo(m) { m = +m || 0; if (m < 60) return m + " min"; const h = Math.floor(m / 60), r = m % 60; return h + "h" + (r ? String(r).padStart(2, "0") : ""); }
 function formaCfg(g, id) { return g.config.formas.find(f => f.id === id) || g.config.formas[0]; }
 function totalComanda(c) { return r2(c.itens.reduce((t, x) => t + x.preco * x.qtd, 0) - (c.desconto || 0)); }
 
@@ -359,7 +356,7 @@ const Gestao = {
   dados() {
     if (this._g) return this._g;
     let g = null; try { g = JSON.parse(localStorage.getItem(GKEY)); } catch {}
-    if (!g || g.versao !== 6) { g = semearGestao(); this._g = g; this.salvar(); }
+    if (!g || g.versao !== 7) { g = semearGestao(); this._g = g; this.salvar(); }
     this._g = g; return g;
   },
   salvar(evento) {
@@ -537,15 +534,17 @@ const Gestao = {
   pix(valor, txid) { const s = this.regras().sinal; return pixCopiaECola({ chave: s.chave, tipoChave: s.tipoChave, nome: s.nome, cidade: s.cidade, valor, txid }); },
   confirmarSinal(agId) { const a = Api.ag(agId); if (!a || !a.sinal) return null;
     return Api.atualizar(agId, { sinal: { ...a.sinal, status: "pago", pagoEm: Date.now() } }); },
-  // o cliente pode cancelar ou remarcar sozinho até X horas antes do horário
+  // prazos em MINUTOS (09/12: o dono pediu 40 min). Aceita a regra antiga em horas (ateH / devolverAteH) de dados já gravados.
+  prazoMin(o, k) { return o[k + "Min"] != null ? +o[k + "Min"] || 0 : (+o[k + "H"] || 0) * 60; },
+  // o cliente pode cancelar ou remarcar sozinho até X minutos antes do horário
   prazoCliente(a) {
-    const r = this.regras().cliente, d = parseISO(a.data), ini = d.getTime() + a.inicio * 60000, lim = ini - (r.ateH || 0) * 3600000;
+    const r = this.regras().cliente, m = this.prazoMin(r, "ate"), d = parseISO(a.data), ini = d.getTime() + a.inicio * 60000, lim = ini - m * 60000;
     const h = new Date(); h.setHours(0, 0, 0, 0); const agora = h.getTime() + minutosAgora() * 60000; // respeita a hora simulada da demo
-    return { cancelar: !!r.cancelar && agora <= lim, remarcar: !!r.remarcar && agora <= lim, limite: lim, ateH: r.ateH || 0 };
+    return { cancelar: !!r.cancelar && agora <= lim, remarcar: !!r.remarcar && agora <= lim, limite: lim, ateMin: m, ateTxt: txtPrazo(m) };
   },
-  // o sinal pago volta para o cliente só se ele cancelar até X horas antes (regra "devolverAteH"; 0 = não devolve)
-  sinalDevolvivel(a) { const h = this.regras().sinal.devolverAteH || 0; if (!h) return false;
-    const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() + minutosAgora() * 60000 <= parseISO(a.data).getTime() + a.inicio * 60000 - h * 3600000; },
+  // o sinal pago volta para o cliente só se ele cancelar até X minutos antes (regra "devolverAteMin"; 0 = não devolve). Fora disso, perde o sinal.
+  sinalDevolvivel(a) { const m = this.prazoMin(this.regras().sinal, "devolverAte"); if (!m) return false;
+    const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() + minutosAgora() * 60000 <= parseISO(a.data).getTime() + a.inicio * 60000 - m * 60000; },
   // sinal pago de um horário cancelado: devolve (no prazo) ou fica com a barbearia (entra no caixa)
   destinoSinal(a, motivo) { if (!a.sinal || a.sinal.status !== "pago") return null;
     if (this.sinalDevolvivel(a)) return { ...a.sinal, status: "devolver" };
@@ -695,10 +694,10 @@ const Gestao = {
   const wa = (n.whatsapp || "").replace(/\D/g, "");
   Object.assign(CONFIG, { nome: n.nome, endereco: n.endereco, referencia: n.referencia || "", slogan: n.slogan, sobre: n.sobre, google: n.google, whatsapp: wa.length === 10 || wa.length === 11 ? "55" + wa : wa, instagram: n.instagram, horarios: n.horarios,
     antecedencia: g.config.antecedencia, passo: g.config.passo, diasAFrente: g.config.diasAFrente, tolerancia: g.config.tolerancia });
-  CONFIG.barbeiros = g.profissionais.filter(p => p.ativo).map(p => ({ id: p.id, nome: p.nome, papel: p.papel, especialidade: p.especialidade, foto: p.foto || "" }));
+  CONFIG.barbeiros = g.profissionais.filter(p => p.ativo).map(p => ({ id: p.id, nome: p.nome, papel: p.papel, especialidade: p.especialidade, foto: p.foto || "", atendeDe: p.atendeDe || "", atendeAte: p.atendeAte || "" }));
   // serviços: preço, tempo e ativo/inativo
   Object.entries(g.servicos).forEach(([id, o]) => { if (SERV_POR_ID[id]) Object.assign(SERV_POR_ID[id], o); });
-  g.servicosExtra.forEach(s => { SERV_POR_ID[s.id] = s; let cat = SERVICOS.find(x => x.cat === s.cat); if (!cat) { cat = { cat: s.cat, itens: [] }; SERVICOS.push(cat); } if (!cat.itens.includes(s)) cat.itens.push(s); });
+  g.servicosExtra.forEach(s => { if (s.cat === "Química") s.whats = true; SERV_POR_ID[s.id] = s; let cat = SERVICOS.find(x => x.cat === s.cat); if (!cat) { cat = { cat: s.cat, itens: [] }; SERVICOS.push(cat); } if (!cat.itens.includes(s)) cat.itens.push(s); });
   Object.entries(COMBOS).forEach(([id, partes]) => { const s = SERV_POR_ID[id]; s.avulso = partes.reduce((t, p) => t + SERV_POR_ID[p].preco, 0); });
   SERVICOS.forEach(cat => cat.itens.forEach(s => s.cat = s.cat || cat.cat));
   SERVICOS.forEach(cat => cat.itens = cat.itens.filter(s => s.ativo !== false));
