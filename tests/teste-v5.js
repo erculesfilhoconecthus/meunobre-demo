@@ -67,6 +67,29 @@ ok(Gestao.sinalDevolvivel({ data: amanha, inicio: 1200 }), 'cancelou com anteced
 ok(normalizarChavePix('123.456.789-09', 'doc') === '12345678909' && normalizarChavePix('(92) 9 8419-8224', 'celular') === '+5592984198224' && normalizarChavePix('Dono@Exemplo.com', 'email') === 'dono@exemplo.com', 'chave Pix normalizada (CPF, celular, e-mail)');
 ok(fotoSegura('assets/equipe/jinor.jpg') && !fotoSegura('javascript:alert(1)') && !fotoSegura('x onerror=1'), 'só aceita foto da demo ou enviada');
 
+// alertas menores: cancelamento a pedido do cliente no balcão, folga com mensagem própria, celular com 0
+{
+  Gestao.regras().sinal.devolverAteH = 2; Gestao.salvar();
+  const longe = somaDias(hojeISO(), 5);
+  const ap = Api.criar({ data: longe, inicio: livre(longe, 'b1').inicio, barbeiro: 'b1', servicos: ['corte-social'], cliente: 'Teste Balcão', fone: '92991112222', origem: 'telefone' });
+  Api.atualizar(ap.id, { sinal: { valor: 10, status: 'pago' } });
+  const cb = Gestao.cancelarNoBalcao(ap.id);
+  ok(cb.status === 'cancelado' && cb.canceladoPor === 'cliente' && cb.sinal.status === 'devolver', 'balcão, cliente pediu no prazo: sinal a devolver');
+  Gestao.regras().sinal.devolverAteH = 0; Gestao.salvar();
+  const ap2 = Api.criar({ data: longe, inicio: livre(longe, 'b1').inicio, barbeiro: 'b1', servicos: ['corte-social'], cliente: 'Teste Balcão 2', fone: '92991113333', origem: 'telefone' });
+  Api.atualizar(ap2.id, { sinal: { valor: 12, status: 'pago' } });
+  const nLanc = Gestao.dados().lancamentos.length, cb2 = Gestao.cancelarNoBalcao(ap2.id);
+  ok(cb2.sinal.status === 'retido' && Gestao.dados().lancamentos.length === nLanc + 1, 'balcão, cliente pediu fora do prazo: sinal retido e lançado');
+  const ap3 = Api.criar({ data: longe, inicio: livre(longe, 'b1').inicio, barbeiro: 'b1', servicos: ['corte-social'], cliente: 'Teste Balcão 3', fone: '92991114444', origem: 'telefone' });
+  Api.atualizar(ap3.id, { sinal: { valor: 9, status: 'pago' } }); Api.mudarStatus(ap3.id, 'cancelado');
+  ok(Api.ag(ap3.id).sinal.status === 'devolver', 'barbearia cancelou: sinal a devolver');
+  Gestao.regras().sinal.devolverAteH = 2; Gestao.salvar();
+  const dFolga = somaDias(hojeISO(), 3); let msg = '';
+  try { Api.criar({ data: dFolga, inicio: 600, barbeiro: 'b2', servicos: ['corte-social'], cliente: 'Teste Folga', fone: '92991115555', origem: 'telefone' }); } catch (e) { msg = e.message; }
+  ok(/folga/.test(msg), 'dia de folga: mensagem própria');
+  ok(normalizarChavePix('092984198224', 'celular') === '+5592984198224', 'celular com 0 no DDD vira +55');
+}
+
 // 3. folgas
 ok(!!Gestao.folgaEm(somaDias(h, 3), 'b2') && !Gestao.folgaEm(somaDias(h, 3), 'b1'), 'folga de exemplo do Vinicius');
 Gestao.dados().folgas.push({ id: 'fgT', de: depois, ate: depois, prof: '', motivo: 'Feriado teste' }); Gestao.salvar();

@@ -62,7 +62,7 @@ function pixCopiaECola({ chave, tipoChave, nome, cidade, valor, txid }) {
 function normalizarChavePix(k, tipo) {
   const s = String(k || "").trim(), dig = s.replace(/\D/g, "");
   if (tipo === "doc") return dig;
-  if (tipo === "celular") return "+" + (dig.length <= 11 ? "55" + dig : dig);
+  if (tipo === "celular") { const d = dig.replace(/^0+/, ""); return "+" + (d.length <= 11 ? "55" + d : d); } // tira o 0 do DDD (092...)
   if (tipo === "email" || tipo === "aleatoria") return s.toLowerCase().slice(0, 77);
   if (/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(s)) return s.toLowerCase().slice(0, 77);
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return s.toLowerCase();
@@ -117,7 +117,7 @@ function semearGestao() {
     // comissao = % sobre serviços; comissaoVenda = % sobre produtos e pacotes que o barbeiro vender (valores do dono em 08/12)
     profissionais: [
       // Jinor é o dono e também atende: comissão 0 (o ganho dele é o resultado da casa). Fotos enviadas em 08/12.
-      { id: "b0", nome: "Jinor Colmenares", papel: "Dono e barbeiro", especialidade: "", comissao: 0, comissaoVenda: 0, foto: "assets/equipe/jinor.jpg?v=2", fone: "", ativo: true },
+      { id: "b0", nome: "Jinor Colmenares", papel: "Dono e barbeiro", especialidade: "", comissao: 0, comissaoVenda: 0, foto: "assets/equipe/jinor.jpg?v=3", fone: "", ativo: true },
       { id: "b1", nome: "Eliezer Simanca", papel: "Barbeiro", especialidade: "", comissao: 60, comissaoVenda: 10, foto: "assets/equipe/eliezer.jpg", fone: "", ativo: true },
       { id: "b2", nome: "Vinicius", papel: "Barbeiro", especialidade: "", comissao: 50, comissaoVenda: 10, foto: "", fone: "", ativo: true },
     ],
@@ -553,6 +553,14 @@ const Gestao = {
     const a = Api.ag(agId); if (!a || !this.prazoCliente(a).cancelar) return null;
     const patch = { canceladoPor: "cliente" };
     if (a.sinal && a.sinal.status === "pago") patch.sinal = this.destinoSinal(a, "cancelamento fora do prazo");
+    if (a.sinal && a.sinal.status === "pendente") patch.sinal = { ...a.sinal, status: "cancelado" };
+    Api.atualizar(agId, patch); Api.mudarStatus(agId, "cancelado"); this.avisarEspera(a); return Api.ag(agId);
+  },
+  // a recepção ou o barbeiro cancela A PEDIDO DO CLIENTE: vale a mesma regra do sinal (devolve no prazo, retém fora dele)
+  cancelarNoBalcao(agId) {
+    const a = Api.ag(agId); if (!a || ["cancelado", "faltou", "concluido", "pagamento"].includes(a.status)) return a;
+    const patch = { canceladoPor: "cliente" };
+    if (a.sinal && a.sinal.status === "pago") patch.sinal = this.destinoSinal(a, "cliente cancelou fora do prazo");
     if (a.sinal && a.sinal.status === "pendente") patch.sinal = { ...a.sinal, status: "cancelado" };
     Api.atualizar(agId, patch); Api.mudarStatus(agId, "cancelado"); this.avisarEspera(a); return Api.ag(agId);
   },

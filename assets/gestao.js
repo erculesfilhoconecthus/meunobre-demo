@@ -302,10 +302,16 @@ TELAS.fila = () => {
 A.mudaData = (d, el) => { S.data = el.value || hojeISO(); desenhar(); };
 A.filtroProf = (d, el) => { S.filtro.prof = el.value; desenhar(); };
 A.st = d => {
-  const a = Api.mudarStatus(d.id, d.s);
+  // sinal pago + cancelamento: quem pediu decide o destino do sinal
+  const a0 = Api.ag(d.id);
+  if (d.s === "cancelado" && !d.quem && a0 && a0.sinal && a0.sinal.status === "pago")
+    return modal({ titulo: "Quem pediu o cancelamento?", html: `<p>${esc(a0.cliente)} pagou sinal de <b class="ouro">${reais(a0.sinal.valor)}</b>.</p>
+      <p class="dica" style="margin-top:6px"><b>O cliente pediu:</b> vale a regra do sinal (no prazo de devolução ele recebe de volta; fora do prazo, o sinal fica com a barbearia).<br><b>A barbearia cancelou:</b> o sinal é devolvido.</p>`,
+      botoes: [{ t: "O cliente pediu", a: () => A.st({ ...d, quem: "cliente" }) }, { t: "A barbearia cancelou", cls: "ouro", a: () => A.st({ ...d, quem: "barbearia" }) }] });
+  const a = d.quem === "cliente" ? Gestao.cancelarNoBalcao(d.id) : Api.mudarStatus(d.id, d.s);
   const esp = ["faltou", "cancelado"].includes(d.s) ? G().envios.filter(e => e.auto === "espera" && e.ref === a.id && e.status === "pendente").length : 0;
   if (d.s === "faltou") aviso(`Marcado como falta. O horário voltou para o site.${a.sinal && a.sinal.status === "retido" ? ` Sinal de ${reais(a.sinal.valor)} retido.` : ""}${esp ? ` ${esp} aviso(s) prontos para a lista de espera em Mensagens automáticas.` : ""}`);
-  else if (d.s === "cancelado") aviso(`Horário cancelado e liberado no site.${esp ? ` ${esp} aviso(s) prontos para a lista de espera.` : ""}`);
+  else if (d.s === "cancelado") aviso(`Horário cancelado e liberado no site.${a.sinal && a.sinal.status === "retido" ? ` Sinal de ${reais(a.sinal.valor)} retido (fora do prazo) e lançado no caixa.` : a.sinal && a.sinal.status === "devolver" ? ` Devolva o sinal de ${reais(a.sinal.valor)} ao cliente.` : ""}${esp ? ` ${esp} aviso(s) prontos para a lista de espera.` : ""}`);
   else aviso(`${esc(a.cliente)}: ${STATUS[d.s]}`);
   fechar(); desenhar();
   // faltou de novo: sugere bloquear o agendamento online desse cliente
@@ -329,7 +335,7 @@ A["ver-ag"] = d => {
       <tr><td class="sub">Origem</td><td>${{ site: "Agendou pelo site", balcao: "Balcão (sem agendamento)", telefone: "Recepção / telefone", exemplo: "Agendamento" }[a.origem] || a.origem}</td></tr>
       ${a.obs ? `<tr><td class="sub">Observação</td><td>${esc(a.obs)}</td></tr>` : ""}
       ${(a.extras || []).map(x => `<tr><td class="sub">${esc(x.rotulo)}</td><td>${esc(x.valor)}</td></tr>`).join("")}
-      ${a.sinal ? `<tr><td class="sub">Sinal Pix</td><td>${reais(a.sinal.valor)} · ${{ pendente: "aguardando pagamento", pago: "pago", devolver: "a devolver (cancelou no prazo)", retido: "retido (faltou)", expirado: "não pago, horário liberado", transferido: "passou para a nova data", cancelado: "cancelado" }[a.sinal.status] || a.sinal.status}</td></tr>` : ""}
+      ${a.sinal ? `<tr><td class="sub">Sinal Pix</td><td>${reais(a.sinal.valor)} · ${{ pendente: "aguardando pagamento", pago: "pago", devolver: "a devolver", retido: "retido pela barbearia", expirado: "não pago, horário liberado", transferido: "passou para a nova data", cancelado: "cancelado" }[a.sinal.status] || a.sinal.status}${a.sinal.sobra ? ` · <b>devolver ${reais(a.sinal.sobra)}</b> (sobra: o sinal passou do total)` : ""}</td></tr>` : ""}
       ${a.remarcadoPara ? `<tr><td class="sub">Remarcado</td><td>O cliente remarcou pelo site</td></tr>` : ""}
       ${hist ? `<tr><td class="sub">Linha do tempo</td><td class="dica">${hist}</td></tr>` : ""}
     </tbody></table>`,
@@ -523,8 +529,12 @@ function desenharComanda() {
       { t: `${ic("check")} Fechar comanda · ${reais(tot)}`, cls: "ouro", a: fecharCK }] });
 }
 function fecharCK() {
-  const tot = r2(subtotal() - (CK.desconto || 0)), pago = r2(CK.pagamentos.reduce((t, p) => t + (+p.valor || 0), 0));
+  const tot = r2(subtotal() - (CK.desconto || 0));
   if (!CK.itens.length) return aviso("A comanda está vazia.");
+  // sinal maior que o total (ex.: desconto ou serviço trocado): o sinal cobre tudo e a sobra fica marcada para devolver
+  const agS = CK.agId ? Api.ag(CK.agId) : null, snS = agS && agS.sinal && agS.sinal.status === "pago" ? agS.sinal : null, sobra = snS ? r2(snS.valor - tot) : 0;
+  if (sobra > 0.009) CK.pagamentos = [{ forma: "pix", valor: tot, auto: false, sinal: true }];
+  const pago = r2(CK.pagamentos.reduce((t, p) => t + (+p.valor || 0), 0));
   // uso de pacote não pode passar do saldo (somando todos os itens do mesmo pacote) nem da validade
   const uso = {}; CK.itens.filter(x => x.tipo === "pac").forEach(x => uso[x.ref] = (uso[x.ref] || 0) + x.qtd);
   const semSaldo = Object.entries(uso).find(([ref, q]) => { const pv = G().pacotesVendidos.find(y => y.id === ref); return !pv || q > pv.saldo || pv.venc < CK.data; });
@@ -533,8 +543,10 @@ function fecharCK() {
   if (pago > tot + 0.009) { const din = CK.pagamentos.find(p => p.forma === "dinheiro"); if (!din) return aviso("Pagamento maior que o total. Ajuste os valores."); din.valor = r2(din.valor - (pago - tot)); }
   CK.pagamentos = CK.pagamentos.filter(p => +p.valor > 0).map(p => ({ forma: p.forma, valor: +p.valor }));
   const c = Gestao.fecharComanda(CK), cli = c.clienteId ? Gestao.cliente(c.clienteId) : null, troco = r2(pago - tot);
+  if (sobra > 0.009) Api.atualizar(agS.id, { sinal: { ...snS, sobra } });
   const env = G().envios.filter(e => e.auto === "avaliacao" && e.ref === c.id).pop();
   modal({ titulo: "Comanda fechada ✔", html: `<p>${esc(c.clienteNome)} · <b class="ouro">${reais(c.total)}</b> · ${c.pagamentos.map(p => formaCfg(G(), p.forma).nome).join(" + ")}${troco > 0 ? ` · troco ${reais(troco)}` : ""}</p>
+    ${sobra > 0.009 ? `<div class="aviso" style="margin-top:10px">${ic("hand-coins")}<span>O sinal (${reais(snS.valor)}) passou do total. <b>Devolva ${reais(sobra)} ao cliente</b> pelo Pix.</span></div>` : ""}
     <p class="dica" style="margin-top:6px">Lançado no caixa, baixado do estoque e somado na comissão de ${esc(nomeProf(c.profissional))}. O horário foi finalizado na agenda.</p>
     ${cli && env ? `<div class="aviso" style="margin-top:14px">${ic("star")}<span>Pedido de avaliação pronto para ${esc(cli.nome.split(" ")[0])}. <div class="wa-bolha">${esc(env.msg)}</div></span></div>` : ""}`,
     botoes: [{ t: "Ver recibo", a: () => verComanda(c.id) }, ...(cli && env ? [{ t: "Enviar no WhatsApp", cls: "wa", a: () => { open(waLink(cli.fone, env.msg), "_blank"); env.status = "enviado"; Gestao.salvar(); fechar(); desenhar(); } }] : []), { t: "Concluir", cls: "ouro", a: () => { fechar(); desenhar(); } }] });

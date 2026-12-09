@@ -305,7 +305,10 @@ function itemAg(a, agora) {
 document.addEventListener("click", e => {
   const d = e.target.closest("#dias .dia"); if (d) { st.data = d.dataset.d; render(); return; }
   const b = e.target.closest("[data-acao]");
-  if (b) { if (b.dataset.acao === "cancelado" && !confirm("Cancelar este agendamento? O horário volta a ficar livre no site.")) return;
+  if (b) { if (b.dataset.acao === "cancelado") { if (!confirm("Cancelar este agendamento? O horário volta a ficar livre no site.")) return;
+      const ag = Api.ag(b.dataset.id);
+      // sinal pago: se foi o cliente que pediu, vale a regra do sinal; se foi a barbearia, o sinal é devolvido
+      if (ag && ag.sinal && ag.sinal.status === "pago" && confirm("O CLIENTE pediu o cancelamento?\n\nOK = sim (vale a regra do sinal)\nCancelar = não, a barbearia cancelou (sinal devolvido)")) { Gestao.cancelarNoBalcao(ag.id); render(); return; } }
     Api.mudarStatus(b.dataset.id, b.dataset.acao); render(); return; }
   const x = e.target.closest("[data-desbloq]"); if (x) { Api.desbloquear(x.dataset.desbloq); render(); }
 });

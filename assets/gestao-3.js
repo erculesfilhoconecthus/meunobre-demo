@@ -41,6 +41,10 @@ A.regSalvarSinal = () => {
   if (v.valor < 0 || (v.tipo === "%" && v.valor > 100)) return aviso("Percentual entre 0 e 100.");
   if (v.chave && !v.tipoChave) return aviso("Escolha o tipo da chave Pix.");
   if (v.chave && normalizarChavePix(v.chave, v.tipoChave).length > 77) return aviso("Chave Pix grande demais. Confira no app do banco.");
+  // confere o formato da chave pelo tipo escolhido (o banco recusa QR com chave errada)
+  if (v.chave) { const k = normalizarChavePix(v.chave, v.tipoChave), dig = v.chave.replace(/\D/g, "");
+    const okK = { doc: dig.length === 11 || dig.length === 14, celular: /^\+55\d{10,11}$/.test(k), email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(k), aleatoria: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(k) }[v.tipoChave];
+    if (!okK) return aviso({ doc: "CPF tem 11 dígitos e CNPJ tem 14. Confira a chave.", celular: "Celular com DDD, por exemplo (92) 98419-8224.", email: "E-mail da chave inválido.", aleatoria: "A chave aleatória tem o formato 8-4-4-4-12 (copie do app do banco)." }[v.tipoChave] || "Confira a chave Pix."); }
   if (v.ativo && (!v.chave || !v.nome)) aviso("Salvo. Para o sinal funcionar no site, cadastre a chave Pix e o nome do recebedor.");
   Object.assign(Gestao.regras().sinal, { ...v, prazoMin: Math.max(5, Math.min(240, v.prazoMin || 30)), devolverAteH: Math.max(0, v.devolverAteH), cidade: v.cidade || "MANAUS" });
   Gestao.salvar("regras"); desenhar(); if (!(v.ativo && (!v.chave || !v.nome))) aviso(v.ativo ? "Sinal via Pix ligado ✔" : "Salvo. O site agenda sem sinal.");

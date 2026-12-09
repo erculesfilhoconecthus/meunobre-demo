@@ -28,7 +28,7 @@ const CONFIG = {
   diasAFrente: 7,   // quantos dias o cliente pode agendar
   // Equipe informada pelo dono (08/12). Fotos: Gestão → Cadastros → Profissionais.
   barbeiros: [
-    { id: "b0", nome: "Jinor Colmenares", papel: "Dono e barbeiro", foto: "assets/equipe/jinor.jpg?v=2" },
+    { id: "b0", nome: "Jinor Colmenares", papel: "Dono e barbeiro", foto: "assets/equipe/jinor.jpg?v=3" },
     { id: "b1", nome: "Eliezer Simanca", papel: "Barbeiro", foto: "assets/equipe/eliezer.jpg" },
     { id: "b2", nome: "Vinicius", papel: "Barbeiro" },
   ],
@@ -233,6 +233,8 @@ const Api = {
     const fim = inicio + dur, temG = typeof Gestao !== "undefined";
     // cliente bloqueado pelo dono (faltas ou agendamento falso) não agenda pelo site
     if ((origem || "site") === "site" && temG && Gestao.bloqueado(fone)) throw new Error("Não foi possível concluir o agendamento pelo site. Fale com a barbearia no WhatsApp.");
+    // dia de folga, férias ou feriado: mensagem própria (não é horário tomado por outra pessoa)
+    if (temG && Gestao.folgaEm && Gestao.folgaEm(data, barbeiro)) throw new Error("Este dia está fechado para esse barbeiro (folga, férias ou feriado). Escolha outro dia ou outro barbeiro.");
     // Revalida na hora de gravar: se outra pessoa pegou o horário, recusa.
     if (Api.ocupado(data, barbeiro, inicio, fim, ignorar)) throw new Error("Esse horário acabou de ser reservado por outra pessoa. Escolha outro.");
     const db = banco(), id = "ag" + Date.now(), total = servicos.reduce((s, x) => s + SERV_POR_ID[x].preco, 0);
