@@ -23,13 +23,14 @@ const CONFIG = {
   whatsapp: "5592984198224",
   // dia da semana (0=dom) -> [abre, fecha] em minutos. Seg a sáb 10h–21h, domingo 13h30–19h.
   horarios: { 0: [13 * 60 + 30, 19 * 60], 1: [600, 1260], 2: [600, 1260], 3: [600, 1260], 4: [600, 1260], 5: [600, 1260], 6: [600, 1260] },
-  passo: 15,        // grade de horários (min)
+  passo: 30,        // grade de horários (min): de 30 em 30, pedido do dono
+  tolerancia: 5,    // minutos de atraso aceitos antes de marcar "Atrasado"
   diasAFrente: 7,   // quantos dias o cliente pode agendar
-  // TROCAR: nomes e fotos reais dos barbeiros
+  // Equipe informada pelo dono (08/12). Fotos: Gestão → Cadastros → Profissionais.
   barbeiros: [
-    { id: "b1", nome: "Barbeiro 1", papel: "Proprietário", pin: "1111" },
-    { id: "b2", nome: "Barbeiro 2", papel: "Barbeiro", pin: "2222" },
-    { id: "b3", nome: "Barbeiro 3", papel: "Barbeiro", pin: "3333" },
+    { id: "b0", nome: "Jinor Colmenares", papel: "Dono e barbeiro", foto: "assets/equipe/jinor.jpg?v=2" },
+    { id: "b1", nome: "Eliezer Simanca", papel: "Barbeiro", foto: "assets/equipe/eliezer.jpg" },
+    { id: "b2", nome: "Vinicius", papel: "Barbeiro" },
   ],
 };
 
@@ -40,13 +41,13 @@ const SERVICOS = [
     ["corte-social", "Corte Social", 35, 30],
     ["corte-tesoura", "Corte Social na Tesoura", 40, 45],
     ["corte-degrade", "Corte Degradê", 40, 45],
-    ["pezinho", "Pezinho", 15, 15],
-    ["sobrancelha", "Sobrancelha", 15, 15],
+    ["pezinho", "Pezinho", 15, 10],
+    ["sobrancelha", "Sobrancelha", 15, 10],
     ["corte-infantil", "Corte Infantil", 50, 40],
   ]},
   { cat: "Barba e cuidados", itens: [
     ["barboterapia", "Barboterapia", 50, 40],
-    ["hidratacao", "Hidratação", 20, 20],
+    ["hidratacao", "Hidratação", 20, 10],
     ["barba-pezinho", "Barba + Pezinho", 60, 45],
   ]},
   { cat: "Combos", itens: [
@@ -97,6 +98,21 @@ const GALERIA = [
   ["t7.jpg", "Barboterapia com toalha quente"], ["t8.jpg", "Atendimento Meu Nobre"],
 ];
 
+// Estilos de corte (fotos de referência enviadas pelo dono em 08/12). "serv" = serviço da tabela que faz esse estilo.
+const ESTILOS = [
+  ["low-fade.jpg", "Low Fade", "corte-degrade"], ["mid-fade.jpg", "Mid Fade", "corte-degrade"], ["high-fade.jpg", "High Fade", "corte-degrade"],
+  ["taper-fade.jpg", "Taper Fade", "corte-degrade"], ["taper-fade-02.jpg", "Taper Fade", "corte-degrade"], ["taper-fade-03.jpg", "Taper Fade", "corte-degrade"],
+  ["burd-fade.jpg", "Burst Fade", "corte-degrade"], ["jit-fade.jpg", "Jit Fade", "corte-degrade"], ["mullet.jpg", "Mullet", "corte-degrade"], ["mullet-02.jpg", "Mullet", "corte-degrade"],
+  ["social-na-maquina.jpg", "Social na Máquina", "corte-social"], ["social-na-tesoura.jpg", "Social na Tesoura", "corte-tesoura"],
+  ["old-money-camadas-01.jpg", "Old Money (camadas)", "corte-tesoura"], ["old-money-camadas-02.jpg", "Old Money (camadas)", "corte-tesoura"],
+  ["social-infantil.jpg", "Social Infantil", "corte-infantil"],
+].map(([arq, nome, serv]) => ({ arq, nome, serv }));
+// Vídeos curtos da barbearia (sem som automático; o cliente toca se quiser)
+const VIDEOS = [
+  { arq: "video-degrade.mp4", capa: "video-degrade.jpg", titulo: "Degradê com barba alinhada" },
+  { arq: "video-barba.mp4", capa: "video-barba.jpg", titulo: "Acabamento da barba na máquina" },
+];
+
 /* ---------- utilidades de data ---------- */
 const pad = n => String(n).padStart(2, "0");
 const dataISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -113,7 +129,7 @@ function minutosAgora() {
 function parseISO(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
 
 /* ---------- "banco de dados" da demonstração ---------- */
-const CHAVE = "meunobre.demo.v1";
+const CHAVE = "meunobre.demo.v3";   // v3 (08/12): equipe Jinor, Eliezer e Vinicius; sinal Pix, folgas e perguntas extras
 const canal = "BroadcastChannel" in window ? new BroadcastChannel("meunobre") : null;
 
 function lerBanco() {
@@ -135,14 +151,15 @@ function semearExemplos() {
     const h = CONFIG.horarios[d.getDay()];
     if (!h) continue;
     CONFIG.barbeiros.forEach((b, bi) => {
-      let t = h[0] + (bi * 30) % 90;
+      const grade = CONFIG.passo || 30, alinha = m => Math.ceil(m / grade) * grade;
+      let t = h[0] + bi * grade;
       while (t < h[1] - 60) {
         if ((k * 7 + bi + i) % 3 !== 0) {
           const s = SERV_POR_ID[servs[k % servs.length]];
           ags.push({ id: "ex" + k, data: dataISO(d), inicio: t, fim: t + s.dur, barbeiro: b.id, servicos: [s.id], total: s.preco,
             cliente: nomes[k % nomes.length], fone: "(92) 9" + (8000 + k * 37) + "-" + (1000 + k * 53), status: "confirmado", origem: "exemplo", criado: Date.now() });
-          t += s.dur + 15 * ((k % 3) + 1);
-        } else t += 75;
+          t = alinha(t + s.dur + (k % 3 ? grade : 0));
+        } else t += 2 * grade;
         k++;
       }
     });
@@ -158,6 +175,11 @@ function banco() {
     const bl = db ? db.bloqueios.filter(b => b.data >= dataISO(new Date())) : [];
     db = semearExemplos(); db.agendamentos.push(...reais); db.bloqueios.push(...bl); db.novoDia = true; gravarBanco(db);
   }
+  // sinal Pix não pago dentro do prazo: o horário volta a ficar livre (no sistema real, quem faz isso é o servidor)
+  let venceu = false;
+  db.agendamentos.forEach(a => { if (a.sinal && a.sinal.status === "pendente" && a.status === "confirmado" && a.sinal.expira && Date.now() > a.sinal.expira) {
+    a.status = "cancelado"; a.canceladoPor = "sinal"; a.sinal.status = "expirado"; (a.hist = a.hist || []).push([Date.now(), "cancelado"]); venceu = true; } });
+  if (venceu) gravarBanco(db);
   return db;
 }
 
@@ -169,7 +191,7 @@ const STATUS = {
   concluido: "Finalizado", faltou: "Não compareceu", cancelado: "Cancelado", atrasado: "Atrasado",
 };
 function statusReal(a) {
-  if (a.status === "confirmado" && a.data === dataISO(new Date()) && minutosAgora() > a.inicio + (CONFIG.tolerancia || 10)) return "atrasado";
+  if (a.status === "confirmado" && a.data === dataISO(new Date()) && minutosAgora() > a.inicio + (CONFIG.tolerancia ?? 5)) return "atrasado";
   return a.status;
 }
 
@@ -184,7 +206,9 @@ const Api = {
     const db = banco();
     const conflitoAg = db.agendamentos.some(a => a.id !== ignorar && a.data === data && a.barbeiro === barbeiroId && a.status !== "cancelado" && a.status !== "faltou" && inicio < a.fim && fim > a.inicio);
     const conflitoBl = db.bloqueios.some(b => b.data === data && b.barbeiro === barbeiroId && inicio < b.fim && fim > b.inicio);
-    return conflitoAg || conflitoBl;
+    // folga, férias ou feriado cadastrado na Gestão (dia inteiro)
+    const folga = typeof Gestao !== "undefined" && Gestao.folgaEm && Gestao.folgaEm(data, barbeiroId);
+    return conflitoAg || conflitoBl || !!folga;
   },
   // horários livres para um barbeiro (ou qualquer um) com a duração pedida
   livres(data, barbeiroId, duracao) {
@@ -203,14 +227,21 @@ const Api = {
     return res;
   },
   // origem: site | balcao (sem agendamento) | telefone (marcado pela recepção)
-  criar({ data, inicio, barbeiro, servicos, cliente, fone, obs, origem, status, clienteId }) {
+  // extras = respostas das perguntas do agendamento; sinal = herdado de uma remarcação (já pago); ignorar = horário antigo (remarcação)
+  criar({ data, inicio, barbeiro, servicos, cliente, fone, obs, origem, status, clienteId, extras, sinal, ignorar }) {
     const dur = servicos.reduce((s, id) => s + SERV_POR_ID[id].dur, 0);
-    const fim = inicio + dur;
+    const fim = inicio + dur, temG = typeof Gestao !== "undefined";
+    // cliente bloqueado pelo dono (faltas ou agendamento falso) não agenda pelo site
+    if ((origem || "site") === "site" && temG && Gestao.bloqueado(fone)) throw new Error("Não foi possível concluir o agendamento pelo site. Fale com a barbearia no WhatsApp.");
     // Revalida na hora de gravar: se outra pessoa pegou o horário, recusa.
-    if (Api.ocupado(data, barbeiro, inicio, fim)) throw new Error("Esse horário acabou de ser reservado por outra pessoa. Escolha outro.");
-    const db = banco();
-    const ag = { id: "ag" + Date.now(), data, inicio, fim, barbeiro, servicos, cliente, fone, obs: obs || "", clienteId: clienteId || null,
-      total: servicos.reduce((s, id) => s + SERV_POR_ID[id].preco, 0), status: status || "confirmado", origem: origem || "site", criado: Date.now(), hist: [[Date.now(), status || "confirmado"]] };
+    if (Api.ocupado(data, barbeiro, inicio, fim, ignorar)) throw new Error("Esse horário acabou de ser reservado por outra pessoa. Escolha outro.");
+    const db = banco(), id = "ag" + Date.now(), total = servicos.reduce((s, x) => s + SERV_POR_ID[x].preco, 0);
+    const ag = { id, data, inicio, fim, barbeiro, servicos, cliente, fone, obs: obs || "", clienteId: clienteId || null, extras: extras || [],
+      total, status: status || "confirmado", origem: origem || "site", criado: Date.now(), hist: [[Date.now(), status || "confirmado"]] };
+    // sinal via Pix (se o dono ligou): segura o horário por alguns minutos até o pagamento
+    if (sinal) ag.sinal = sinal;
+    else if ((origem || "site") === "site" && temG && Gestao.sinalAtivo()) { const v = Gestao.sinalDe(total), pz = Gestao.regras().sinal.prazoMin || 30;
+      if (v > 0) ag.sinal = { valor: v, status: "pendente", expira: Date.now() + pz * 60000, txid: "MN" + id.slice(-10), pix: Gestao.pix(v, "MN" + id.slice(-10)) }; }
     db.agendamentos.push(ag);
     gravarBanco(db, { tipo: "novo", ag });
     if (typeof Gestao !== "undefined") Gestao.aoAgendar(ag);
@@ -219,7 +250,8 @@ const Api = {
   mudarStatus(id, status) {
     const db = banco(); const a = db.agendamentos.find(x => x.id === id);
     if (a) { a.status = status; (a.hist = a.hist || []).push([Date.now(), status]); if (status === "atendimento") a.iniciou = minutosAgora();
-      gravarBanco(db, { tipo: "status", ag: a }); }
+      gravarBanco(db, { tipo: "status", ag: a });
+      if (typeof Gestao !== "undefined" && Gestao.aoStatus) Gestao.aoStatus(a); }
     return a;
   },
   atualizar(id, patch) {

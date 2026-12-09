@@ -136,9 +136,31 @@ section .lead{text-align:center;color:var(--suave);margin:10px auto 36px;max-wid
 .selecionados .chip{color:var(--texto);border-color:var(--ouro3)}
 .selecionados .chip button{color:var(--suave);font-size:1rem;line-height:1}
 .vazio{color:var(--suave);font-size:.9rem}
-.barbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(175px,100%),1fr));gap:10px}
-.barb{padding:14px;text-align:left;display:flex;gap:12px;align-items:center}
-.barb .av{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 30% 30%,var(--ouro2),var(--ouro3));color:#1a1408;display:grid;place-items:center;font-family:var(--serif);font-weight:700;flex:none}
+.barbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:10px}
+.barb{padding:14px;text-align:left;display:flex;gap:14px;align-items:center}
+.barb .av{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 30% 30%,var(--ouro2),var(--ouro3));color:#1a1408;display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:1.2rem;flex:none;overflow:hidden}
+.barb .av{position:relative}.barb .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.barb.on .av{box-shadow:0 0 0 2px var(--ouro)}
+.barb .esp{display:block;color:var(--suave);font-size:.74rem}
+/* estilos de corte e vídeos */
+.estilos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,46%),1fr));gap:12px}
+.estilo{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--linha);background:var(--preto2);text-align:left;padding:0}
+.estilo img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;transition:transform .4s}
+.estilo:hover img{transform:scale(1.04)}
+.estilo figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.88))}
+.estilo b{display:block;font-family:var(--serif);color:var(--ouro2);letter-spacing:.03em;font-size:.95rem}
+.estilo small{color:#d8cfbd;font-size:.74rem}
+.estilo .quero{position:absolute;top:10px;right:10px;background:rgba(11,10,8,.8);border:1px solid var(--ouro3);color:var(--ouro2);border-radius:999px;font-size:.7rem;padding:4px 10px}
+.estilo.on{border-color:var(--ouro);box-shadow:0 0 0 2px var(--ouro)}
+.estilos-filtro{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:16px}
+.estilos-filtro button{white-space:nowrap;padding:8px 14px;border-radius:999px;border:1px solid var(--linha);color:var(--suave);font-size:.84rem}
+.estilos-filtro button.on{background:var(--ouro);color:#1a1408;border-color:var(--ouro);font-weight:600}
+.videos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:14px;margin-bottom:26px}
+.video{border-radius:16px;overflow:hidden;border:1px solid var(--ouro3);background:#000;position:relative}
+.video video{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;max-height:440px}
+.video p{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:.82rem;pointer-events:none}
+.ref-estilos{color:var(--suave);font-size:.76rem;text-align:center;margin-top:14px}
+.ver-estilos{color:var(--ouro2);font-size:.75rem;text-decoration:underline;margin-left:4px}
 .barb .av.todos{background:var(--preto3);color:var(--ouro2);border:1px solid var(--ouro3)}
 .barb b{display:block;font-size:.92rem}
 .barb small{color:var(--suave);font-size:.76rem}
@@ -163,6 +185,16 @@ section .lead{text-align:center;color:var(--suave);margin:10px auto 36px;max-wid
 .campos input,.campos textarea{background:var(--preto);border:1px solid var(--linha);border-radius:10px;padding:12px;color:var(--texto);font:inherit;font-size:1rem}
 .campos input:focus,.campos textarea:focus{outline:none;border-color:var(--ouro)}
 .campos .lembrar{display:flex;gap:8px;align-items:center;grid-column:1/-1;font-size:.8rem}
+.campos select{background:var(--preto);border:1px solid var(--linha);border-radius:10px;padding:12px;color:var(--texto);font:inherit;font-size:1rem}
+.campos label .obr{color:var(--ouro2)}
+#extras:empty{display:none}#extras{margin-top:12px}
+.pix{border:1px solid var(--ouro3);border-radius:14px;padding:14px;margin:14px 0;background:#15120b;text-align:left}
+.pix h4{font-family:var(--serif);color:var(--ouro2);font-size:1.05rem;margin-bottom:4px}
+.pix .qr{background:#fff;border-radius:10px;padding:8px;width:210px;max-width:100%;margin:10px auto}
+.pix .qr svg{display:block;width:100%;height:auto}
+.pix textarea{width:100%;font:.72rem/1.35 monospace;background:var(--preto);color:var(--texto);border:1px solid var(--linha);border-radius:8px;padding:8px;resize:none}
+.pix small{display:block;color:var(--suave);font-size:.76rem;margin-top:6px}
+.dia.folga em{color:var(--suave)}
 @media(max-width:560px){.campos{grid-template-columns:1fr}}
 .confirma{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px dashed var(--linha)}
 .confirma .total{font-size:.85rem;color:var(--suave)}
@@ -267,7 +299,7 @@ footer a{color:var(--suave)}
   <div class="faixa-demo">Demonstração · horários em tempo real. Abra o <a href="painel.html" target="_blank">painel do barbeiro</a> em outra aba e agende aqui.</div>
   <div class="wrap">
     <a class="marca" href="#inicio"><img src="assets/logo.jpg" alt=""><span>MEU NOBRE</span></a>
-    <nav class="menu"><a href="#trabalhos">Trabalhos</a><a href="#servicos">Serviços</a><a href="#clube">Clube</a><a href="#chegar">Como chegar</a></nav>
+    <nav class="menu"><a href="#estilos">Estilos</a><a href="#trabalhos">Trabalhos</a><a href="#servicos">Serviços</a><a href="#clube">Clube Nobre</a><a href="#chegar">Como chegar</a></nav>
     <div class="topo-acoes"><a class="conta-lnk" id="contaLnk" href="cliente.html">👤 Entrar</a><a class="btn btn-ouro" href="#servicos">Agendar</a></div>
   </div>
 </header>
@@ -294,6 +326,19 @@ footer a{color:var(--suave)}
   </div>
 
   <div class="ticker" aria-hidden="true"><div id="ticker"></div></div>
+
+  <!-- ESTILOS DE CORTE (fotos de referência + vídeos) -->
+  <section id="estilos" style="background:var(--preto2);border-block:1px solid var(--linha)">
+    <div class="wrap">
+      <div class="sobre-titulo revela">Escolha seu estilo</div>
+      <h2 class="revela">Qual corte vai ser hoje?</h2>
+      <p class="lead revela">Veja os estilos que a gente faz e toque no que você quer: o serviço entra no seu agendamento e o barbeiro já recebe a referência.</p>
+      <div class="videos" id="videos"></div>
+      <div class="estilos-filtro" id="estFiltro"></div>
+      <div class="estilos" id="estLista"></div>
+      <p class="ref-estilos">Fotos de referência do estilo. Os trabalhos feitos aqui estão logo abaixo, em “Trabalhos que saem daqui”.</p>
+    </div>
+  </section>
 
   <!-- TRABALHOS -->
   <section id="trabalhos">
@@ -346,6 +391,7 @@ footer a{color:var(--suave)}
             <label>Nome<input id="nome" autocomplete="name" placeholder="Como podemos te chamar?"></label>
             <label>WhatsApp<input id="fone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(92) 9 0000-0000"></label>
             <label class="inteiro">Observação (opcional)<textarea id="obs" rows="2" placeholder="Ex.: quero o mesmo corte da foto 2"></textarea></label>
+            <div class="campos inteiro" id="extras" style="grid-column:1/-1"></div>
             <label class="lembrar"><input type="checkbox" id="lembrar" checked> Lembrar meus dados neste celular para o próximo agendamento</label>
             <p class="conta-dica" id="contaDica"></p>
           </div>
@@ -353,7 +399,7 @@ footer a{color:var(--suave)}
             <div class="total">Total<b id="total">R$ 0</b><span id="resumoLinha"></span></div>
             <button class="btn whats" id="confirmar" disabled>Confirmar e enviar no WhatsApp</button>
           </div>
-          <div class="garantia"><span>✔ Sem pagamento antecipado</span><span>✔ Pague no local (Pix, cartão ou dinheiro)</span><span>✔ Remarque pelo WhatsApp</span></div>
+          <div class="garantia" id="garantia"><span>✔ Sem pagamento antecipado</span><span>✔ Pague no local (Pix, cartão ou dinheiro)</span><span>✔ Remarque pelo WhatsApp</span></div>
         </div>
       </div>
     </div>
@@ -391,9 +437,9 @@ footer a{color:var(--suave)}
   <!-- CLUBE -->
   <section id="clube" style="background:var(--preto2);border-block:1px solid var(--linha)">
     <div class="wrap">
-      <div class="sobre-titulo revela">Clube do Nobre</div>
-      <h2 class="revela">Ande sempre alinhado, pagando por mês</h2>
-      <p class="lead revela">Para quem corta todo mês: valor fixo, prioridade na agenda e vantagens de membro.</p>
+      <div class="sobre-titulo revela">Clube Nobre</div>
+      <h2 class="revela">Pague menos levando o pacote</h2>
+      <p class="lead revela">Compre os cortes de uma vez, pague menos por cada um e use quando quiser dentro da validade. O saldo fica na sua conta e no balcão.</p>
       <span class="proposta" id="clubeProposta">Proposta para o dono · valores e regras a definir</span>
       <!-- planos vêm de Gestão → Cadastros → Pacotes e clube (marcados "mostrar no site") -->
       <div class="planos" id="planos"></div>
@@ -468,7 +514,8 @@ footer a{color:var(--suave)}
 <div class="modal" id="modal"><div class="cartao">
   <div class="check">✓</div>
   <h3 class="titulo" style="font-size:1.3rem">Horário reservado!</h3>
-  <p style="color:var(--suave);font-size:.9rem;margin-top:6px">O horário já saiu da tela dos outros clientes e chegou no celular do barbeiro. Agora envie a confirmação:</p>
+  <p style="color:var(--suave);font-size:.9rem;margin-top:6px" id="modalTxt">O horário já saiu da tela dos outros clientes e chegou no celular do barbeiro. Agora envie a confirmação:</p>
+  <div id="pixBox"></div>
   <pre id="msgPrev"></pre>
   <a class="btn whats" id="lnkWhats" target="_blank" rel="noopener" style="width:100%">Enviar no WhatsApp</a>
   <a class="btn btn-linha" id="lnkAgenda" target="_blank" rel="noopener" style="width:100%;margin-top:10px">📅 Salvar na minha agenda</a>
@@ -497,6 +544,7 @@ footer a{color:var(--suave)}
 <div class="toast" id="toast"></div>
 
 <script src="assets/dados.js"></script>
+<script src="assets/vendor/qrcode.js"></script>
 <script src="assets/gestao-dados.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -573,6 +621,28 @@ let tx = 0; $("lightbox").addEventListener("touchstart", e => tx = e.touches[0].
 $("lightbox").addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) lbMostra(lbI + (dx < 0 ? 1 : -1)); });
 addEventListener("keydown", e => { if (!$("lightbox").classList.contains("on")) return; if (e.key === "Escape") $("lbX").click(); if (e.key === "ArrowRight") lbMostra(lbI + 1); if (e.key === "ArrowLeft") lbMostra(lbI - 1); });
 
+/* ---------- estilos de corte e vídeos ---------- */
+$("videos").innerHTML = VIDEOS.map(v => `<div class="video"><video src="assets/estilos/${v.arq}" poster="assets/estilos/${v.capa}" muted loop playsinline preload="none" controls></video><p>${v.titulo}</p></div>`).join("");
+// vídeo toca sozinho (sem som) quando aparece na tela e pausa quando sai
+if ("IntersectionObserver" in window) { const vo = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold: .5 });
+  document.querySelectorAll("#videos video").forEach(v => vo.observe(v)); }
+const GRUPOS_EST = [["", "Todos"], ["corte-degrade", "Degradê / fade"], ["corte-social", "Social"], ["corte-tesoura", "Tesoura"], ["corte-infantil", "Infantil"]];
+let estFiltro = "", estiloSel = null;
+function renderEstilos() {
+  $("estFiltro").innerHTML = GRUPOS_EST.filter(([k]) => !k || ESTILOS.some(e => e.serv === k)).map(([k, t]) => `<button class="${estFiltro === k ? "on" : ""}" data-gf="${k}">${t}</button>`).join("");
+  $("estLista").innerHTML = ESTILOS.map((e, i) => [e, i]).filter(([e]) => !estFiltro || e.serv === estFiltro).map(([e, i]) => { const s = SERV_POR_ID[e.serv];
+    return `<button class="estilo ${estiloSel === i ? "on" : ""}" data-est="${i}"><img src="assets/estilos/${e.arq}" alt="${e.nome}" loading="lazy"><span class="quero">${estiloSel === i ? "✓ escolhido" : "Quero este"}</span>
+      <figcaption><b>${e.nome}</b>${s ? `<small>${s.nome} · ${moeda(s.preco)}</small>` : ""}</figcaption></button>`; }).join("");
+}
+$("estFiltro").onclick = e => { const b = e.target.closest("[data-gf]"); if (!b) return; estFiltro = b.dataset.gf; renderEstilos(); };
+$("estLista").onclick = e => { const b = e.target.closest("[data-est]"); if (!b) return; const i = +b.dataset.est, est = ESTILOS[i], s = SERV_POR_ID[est.serv];
+  estiloSel = i;
+  if (s && !estado.servicos.includes(s.id)) { estado.servicos = estado.servicos.filter(id => SERV_POR_ID[id].cat !== "Cortes" || !ESTILOS.some(x => x.serv === id)); estado.servicos.push(s.id); }
+  $("obs").value = `Estilo: ${est.nome} (foto do site)`; estado.hora = null; renderEstilos(); renderLista(); renderTudo();
+  aviso(`${est.nome} escolhido${s ? `: ${s.nome}, ${moeda(s.preco)}` : ""}. Agora escolha o dia e o barbeiro.`);
+  setTimeout(() => $("agendar").scrollIntoView({ behavior: "smooth" }), 600); };
+renderEstilos();
+
 /* ---------- serviços ---------- */
 const duracao = () => estado.servicos.reduce((s, id) => s + SERV_POR_ID[id].dur, 0);
 const total = () => estado.servicos.reduce((s, id) => s + SERV_POR_ID[id].preco, 0);
@@ -638,7 +708,7 @@ function renderTudo() {
   $("dockTotal").textContent = moeda(total());
   $("dockInfo").textContent = `${estado.servicos.length} serviço(s) · ≈ ${fmtDur(duracao())}`;
   $("dockBtn").textContent = tem ? "Escolher horário" : "Agendar"; $("dockBtn").href = tem ? "#agendar" : "#servicos";
-  renderUpsell(); renderVolta(); contaSite();
+  renderUpsell(); renderVolta(); bannerRemarcar(); contaSite(); renderGarantia();
   $("selecionados").innerHTML = tem ? estado.servicos.map(id => `<span class="chip">${SERV_POR_ID[id].nome} · ${moeda(SERV_POR_ID[id].preco)} <button data-tira="${id}" aria-label="Remover">×</button></span>`).join("")
     : `<span class="vazio">Nenhum serviço ainda. <a href="#servicos" class="ouro">Escolha na tabela acima</a>.</span>`;
   $("p1").classList.toggle("ok", tem);
@@ -647,19 +717,22 @@ function renderTudo() {
   const dias = []; for (let i = 0; i < CONFIG.diasAFrente; i++) { const d = new Date(); d.setDate(d.getDate() + i); dias.push(d); }
   if (!estado.data) estado.data = dataISO(dias[0]);
   $("dias").innerHTML = dias.map((d, i) => {
-    const iso = dataISO(d), n = Api.livres(iso, null, duracao() || 30).length;
-    return `<button class="dia ${iso === estado.data ? "on" : ""}" data-d="${iso}" ${n ? "" : "disabled"}><small>${i === 0 ? "Hoje" : i === 1 ? "Amanhã" : DIAS[d.getDay()]}</small><b>${d.getDate()}</b><em>${n ? (n <= 6 ? "últimos" : "livre") : "lotado"}</em></button>`;
+    const iso = dataISO(d), n = Api.livres(iso, null, duracao() || 30).length, fol = Gestao.folgaLoja(iso);
+    return `<button class="dia ${iso === estado.data ? "on" : ""} ${fol ? "folga" : ""}" data-d="${iso}" ${n ? "" : "disabled"} ${fol ? `title="${escH(fol.motivo || "Fechado")}"` : ""}><small>${i === 0 ? "Hoje" : i === 1 ? "Amanhã" : DIAS[d.getDay()]}</small><b>${d.getDate()}</b><em>${fol ? "fechado" : n ? (n <= 6 ? "últimos" : "livre") : "lotado"}</em></button>`;
   }).join("");
   $("p2").classList.toggle("ok", tem && !!estado.data);
   // barbeiros
   $("p3").classList.toggle("travado", !tem);
   const dur = duracao() || 30;
-  const card = (id, nome, livres) => {
-    const prox = livres.length ? `<small class="livre">● ${livres.length} horários · 1º às ${hhmm(livres[0].inicio)}</small>` : `<small>Agenda cheia neste dia</small>`;
-    return `<button class="barb cartao ${estado.barbeiro === id ? "on" : ""}" data-b="${id}" ${livres.length ? "" : "disabled"}>
-      <span class="av ${id === "qualquer" ? "todos" : ""}">${id === "qualquer" ? "★" : nome.split(" ").map(p => p[0]).join("").slice(0, 2)}</span><span><b>${nome}</b>${prox}</span></button>`;
+  // cartão do barbeiro com a foto (cadastrada na Gestão); sem foto, mostra as iniciais
+  const card = (b, livres) => {
+    const fol = b.id !== "qualquer" && Gestao.folgaEm(estado.data, b.id);
+    const prox = livres.length ? `<small class="livre">● ${livres.length} horários · 1º às ${hhmm(livres[0].inicio)}</small>` : `<small>${fol ? "De folga neste dia" : "Agenda cheia neste dia"}</small>`;
+    const ft = fotoSegura(b.foto), av = b.id === "qualquer" ? "★" : ft ? `<img src="${ft}" alt="Foto de ${escH(b.nome)}">` : escH(b.nome.split(" ").map(p => p[0]).join("").slice(0, 2));
+    return `<button class="barb cartao ${estado.barbeiro === b.id ? "on" : ""}" data-b="${b.id}" ${livres.length ? "" : "disabled"}>
+      <span class="av ${b.id === "qualquer" ? "todos" : ""}">${av}</span><span><b>${escH(b.nome)}</b>${b.especialidade ? `<span class="esp">${escH(b.especialidade)}</span>` : ""}${prox}</span></button>`;
   };
-  $("barbs").innerHTML = card("qualquer", "Sem preferência", Api.livres(estado.data, null, dur)) + CONFIG.barbeiros.map(b => card(b.id, b.nome, Api.livres(estado.data, b.id, dur))).join("");
+  $("barbs").innerHTML = card({ id: "qualquer", nome: "Sem preferência", especialidade: "o primeiro horário livre" }, Api.livres(estado.data, null, dur)) + CONFIG.barbeiros.map(b => card(b, Api.livres(estado.data, b.id, dur))).join("");
   $("p3").classList.toggle("ok", !!estado.barbeiro);
   // horas
   $("p4").classList.toggle("travado", !tem || !estado.barbeiro);
@@ -700,20 +773,83 @@ $("fone").oninput = e => {
   e.target.value = v; validar();
 };
 $("nome").oninput = validar;
-function validar() { $("confirmar").disabled = !(estado.hora && $("nome").value.trim().length >= 2 && $("fone").value.replace(/\D/g, "").length >= 10); }
+function validar() { $("confirmar").disabled = !(estado.hora && $("nome").value.trim().length >= 2 && $("fone").value.replace(/\D/g, "").length >= 10 && lerExtras().ok); }
+
+/* ---------- regras do agendamento (Gestão → Agendamento online) ---------- */
+const regras = () => Gestao.regras();
+// perguntas extras que o dono configurou
+function renderExtras() {
+  const cs = (regras().campos || []).filter(c => c.ativo), esc2 = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  $("extras").innerHTML = cs.map(c => { const r = `${esc2(c.rotulo)}${c.obrigatorio ? ` <span class="obr">*</span>` : " (opcional)"}`, id = "x_" + c.id;
+    if (c.tipo === "simnao") return `<label>${r}<select id="${id}" data-x="${c.id}"><option value="">Escolha</option><option>Sim</option><option>Não</option></select></label>`;
+    if (c.tipo === "opcoes") return `<label>${r}<select id="${id}" data-x="${c.id}"><option value="">Escolha</option>${(c.opcoes || "").split(";").map(o => o.trim()).filter(Boolean).map(o => `<option>${esc2(o)}</option>`).join("")}</select></label>`;
+    return `<label>${r}<input id="${id}" data-x="${c.id}" maxlength="140"></label>`; }).join("");
+}
+function lerExtras() {
+  const cs = (regras().campos || []).filter(c => c.ativo); let ok = true;
+  const v = cs.map(c => { const el = $("x_" + c.id), val = el ? el.value.trim() : ""; if (c.obrigatorio && !val) ok = false; return { id: c.id, rotulo: c.rotulo, valor: val }; }).filter(x => x.valor);
+  return { ok, v };
+}
+$("extras").addEventListener("input", validar); $("extras").addEventListener("change", validar);
+// selos abaixo do botão: mudam conforme o sinal e o prazo para cancelar
+function renderGarantia() {
+  const r = regras(), s = r.sinal, sinal = Gestao.sinalAtivo(), c = r.cliente;
+  const pol = c.cancelar || c.remarcar ? `✔ ${c.remarcar ? "Remarque" : "Cancele"}${c.cancelar && c.remarcar ? " ou cancele" : ""} pelo site até ${c.ateH}h antes` : "✔ Remarque pelo WhatsApp";
+  $("garantia").innerHTML = sinal ? `<span>🔒 Sinal de ${s.tipo === "%" ? s.valor + "%" : moeda(s.valor)} via Pix garante o horário</span><span>✔ O sinal é descontado no dia</span><span>${pol.replace("✔ ", "✔ ")}</span>`
+    : `<span>✔ Sem pagamento antecipado</span><span>✔ Pague no local (Pix, cartão ou dinheiro)</span><span>${pol}</span>`;
+  $("confirmar").textContent = REMARCAR ? "Confirmar a nova data" : sinal && !(REMARCAR && REMARCAR.sinal) ? "Reservar e pagar o sinal" : "Confirmar e enviar no WhatsApp";
+}
+// remarcação pelo cliente: index.html?remarcar=<código> (vem da área do cliente)
+let REMARCAR = null;
+(function lerRemarcar() {
+  const id = new URLSearchParams(location.search).get("remarcar"); if (!id) return;
+  const a = Api.ag(id); if (!a || !["confirmado"].includes(a.status)) return;
+  if (!Gestao.prazoCliente(a).remarcar) { setTimeout(() => aviso("O prazo para remarcar pelo site já passou. Fale com a barbearia no WhatsApp."), 400); return; }
+  REMARCAR = a; estado.servicos = a.servicos.filter(x => SERV_POR_ID[x]); estado.barbeiro = a.barbeiro; estado.data = null;
+  $("nome").value = a.cliente; $("fone").value = a.fone; $("obs").value = a.obs || "";
+})();
+function bannerRemarcar() {
+  if (!REMARCAR) return; const el = $("volta");
+  el.innerHTML = `<p>🔁 <b>Remarcando</b> seu horário de ${fmtData(REMARCAR.data)} às ${hhmm(REMARCAR.inicio)}. Escolha o novo dia e horário: o antigo é liberado quando você confirmar.${REMARCAR.sinal && REMARCAR.sinal.status === "pago" ? " O sinal já pago vale para a nova data." : ""}</p><a class="btn btn-linha" href="index.html#agendar" style="padding:8px 14px;font-size:.82rem">Desistir</a>`;
+  el.classList.add("on");
+}
+// bloco do Pix no pop-up de confirmação
+function blocoPix(ag) {
+  if (!ag.sinal || ag.sinal.status !== "pendente") return "";
+  const min = Math.max(1, Math.round((ag.sinal.expira - Date.now()) / 60000)), s = regras().sinal;
+  return `<div class="pix"><h4>Pague o sinal de ${moeda(ag.sinal.valor)} no Pix</h4>
+    <small>O horário fica reservado por <b>${min} minutos</b>. Sem o pagamento nesse prazo, ele volta para a agenda. O sinal é descontado do total no dia${s.devolverAteH ? ` e devolvido se você cancelar até ${s.devolverAteH}h antes` : ""}.</small>
+    <div class="qr">${qrSvg(ag.sinal.pix)}</div>
+    <small>Ou copie o código e cole no app do banco (Pix copia e cola):</small>
+    <textarea id="pixCod" rows="3" readonly>${escH(ag.sinal.pix)}</textarea>
+    <button class="btn btn-ouro" id="pixCopiar" style="width:100%;margin-top:8px">Copiar código Pix</button>
+    <small>Recebedor: ${escH(s.nome)}. Depois de pagar, envie o comprovante no WhatsApp abaixo.</small></div>`;
+}
+document.addEventListener("click", async e => { if (e.target.id !== "pixCopiar") return; try { await navigator.clipboard.writeText($("pixCod").value); aviso("Código Pix copiado ✔ Cole no app do seu banco."); } catch { $("pixCod").select(); } });
 
 /* ---------- confirmar ---------- */
 $("confirmar").onclick = () => {
   try {
     const conta = minhaConta(), mesmoFone = conta && conta.fone.replace(/\D/g, "").slice(-9) === $("fone").value.replace(/\D/g, "").slice(-9);
+    const ex = lerExtras(); if (!ex.ok) return aviso("Responda as perguntas marcadas com *.");
+    // remarcação: confere de novo o horário antigo (pode ter sido cancelado ou o prazo pode ter passado com a página aberta)
+    if (REMARCAR) { const atual = Api.ag(REMARCAR.id); if (!atual || atual.status !== "confirmado" || !Gestao.prazoCliente(atual).remarcar) { REMARCAR = null; estado.hora = null; history.replaceState(null, "", location.pathname + "#agendar"); renderTudo(); return aviso("Esse horário mudou ou o prazo para remarcar passou. Fale com a barbearia no WhatsApp."); } REMARCAR = atual; }
+    const herda = REMARCAR && REMARCAR.sinal && ["pago", "pendente"].includes(REMARCAR.sinal.status) ? { ...REMARCAR.sinal } /* mantém o prazo original do Pix: remarcar não estende a reserva sem pagar */ : null;
     const ag = Api.criar({ data: estado.data, inicio: estado.hora.inicio, barbeiro: barbeiroFinal(), servicos: [...estado.servicos],
-      cliente: $("nome").value.trim(), fone: $("fone").value, obs: $("obs").value.trim(), ...(mesmoFone ? { clienteId: conta.id } : {}) });
+      cliente: $("nome").value.trim(), fone: $("fone").value, obs: $("obs").value.trim(), extras: ex.v, ...(herda ? { sinal: herda } : {}), ...(REMARCAR ? { ignorar: REMARCAR.id } : {}),
+      ...(mesmoFone ? { clienteId: conta.id } : REMARCAR && REMARCAR.clienteId ? { clienteId: REMARCAR.clienteId } : {}) });
+    const antigo = REMARCAR;
+    if (antigo) { Api.atualizar(antigo.id, { canceladoPor: "cliente", remarcadoPara: ag.id, ...(antigo.sinal ? { sinal: { ...antigo.sinal, status: "transferido" } } : {}) }); Api.mudarStatus(antigo.id, "cancelado"); Gestao.avisarEspera(antigo);
+      REMARCAR = null; history.replaceState(null, "", location.pathname + "#agendar"); }
+    $("pixBox").innerHTML = blocoPix(ag);
+    $("modalTxt").textContent = antigo ? `Pronto! Seu horário mudou de ${fmtData(antigo.data)} às ${hhmm(antigo.inicio)} para a nova data abaixo. O horário antigo já foi liberado.`
+      : ag.sinal && ag.sinal.status === "pendente" ? "Seu horário está segurado. Para confirmar, pague o sinal pelo Pix:" : "O horário já saiu da tela dos outros clientes e chegou no celular do barbeiro. Agora envie a confirmação:";
     const pctC = (Gestao.dados().config.conta || {}).descontoCadastro || 0, jaTem = Gestao.clientePorFone(ag.fone);
     $("ctaConta").innerHTML = mesmoFone ? `✔ Este horário já está na <b>sua conta</b>. <a class="ouro" href="cliente.html" target="_blank" rel="noopener">Ver minha conta</a>`
       : jaTem && jaTem.conta ? `Você já tem conta. <a class="ouro" href="cliente.html" target="_blank" rel="noopener">Entre</a> para ver o histórico e o cartão fidelidade.`
       : `🎁 <b>Crie sua conta${pctC ? ` e ganhe ${pctC}% de desconto` : ""}</b> neste atendimento, além do cartão fidelidade e do presente de aniversário. <a class="btn btn-ouro" href="cliente.html#criar" target="_blank" rel="noopener" style="width:100%;margin-top:10px;padding:10px">Criar minha conta</a>`;
     const linhas = ag.servicos.map(id => `• ${SERV_POR_ID[id].nome}: ${moeda(SERV_POR_ID[id].preco)}`).join("\n");
-    const msg = `Olá, Meu Nobre! 👑 Acabei de agendar pelo site:\n\n*Nome:* ${ag.cliente}\n*Data:* ${fmtData(ag.data)}\n*Horário:* ${hhmm(ag.inicio)} às ${hhmm(ag.fim)}\n*Barbeiro:* ${nomeBarbeiro(ag.barbeiro)}\n\n*Serviços:*\n${linhas}\n\n*Total:* ${moeda(ag.total)}` + (ag.obs ? `\n*Obs.:* ${ag.obs}` : "") + `\n\nCódigo: ${ag.id.slice(-6)}`;
+    const msg = `Olá, Meu Nobre! 👑 Acabei de agendar pelo site:\n\n*Nome:* ${ag.cliente}\n*Data:* ${fmtData(ag.data)}\n*Horário:* ${hhmm(ag.inicio)} às ${hhmm(ag.fim)}\n*Barbeiro:* ${nomeBarbeiro(ag.barbeiro)}\n\n*Serviços:*\n${linhas}\n\n*Total:* ${moeda(ag.total)}` + (ag.sinal ? `\n*Sinal Pix:* ${moeda(ag.sinal.valor)} (${ag.sinal.status === "pago" ? "já pago" : "comprovante em anexo"})` : "") + (ag.obs ? `\n*Obs.:* ${ag.obs}` : "") + (ag.extras || []).map(x => `\n*${x.rotulo}* ${x.valor}`).join("") + (antigo ? `\n\n_Remarcado: era ${fmtData(antigo.data)} às ${hhmm(antigo.inicio)}._` : "") + `\n\nCódigo: ${ag.id.slice(-6)}`;
     $("msgPrev").textContent = msg;
     $("lnkWhats").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
     const d = parseISO(ag.data), f = m => `${ag.data.replace(/-/g, "")}T${pad(Math.floor(m / 60))}${pad(m % 60)}00`;
@@ -722,7 +858,7 @@ $("confirmar").onclick = () => {
     if ($("lembrar").checked) ls.set("meunobre.cliente", { nome: ag.cliente, fone: ag.fone, ultimo: ag.servicos }); else try { localStorage.removeItem("meunobre.cliente"); } catch {}
     document.querySelectorAll("#modal .feito, #mRota .feito").forEach(x => x.classList.remove("feito"));
     $("modal").classList.add("on");
-    estado.servicos = []; estado.hora = null; estado.barbeiro = null; $("obs").value = "";
+    estado.servicos = []; estado.hora = null; estado.barbeiro = null; $("obs").value = ""; renderExtras();
     renderLista(); renderTudo();
   } catch (err) { aviso(err.message); estado.hora = null; renderTudo(); }
 };
@@ -743,9 +879,15 @@ function aviso(t) { const el = $("toast"); el.textContent = t; el.classList.add(
   const planos = g.pacotes.filter(p => p.ativo && p.site);
   if (!planos.length) { $("clube").style.display = "none"; document.querySelectorAll('a[href="#clube"]').forEach(a => a.style.display = "none"); }
   $("clubeProposta").style.display = planos.some(p => p.proposta) ? "" : "none";
-  $("planos").innerHTML = planos.map(p => `<div class="plano cartao ${p.destaque ? "top" : ""} revela">${p.destaque ? `<span class="selo">MAIS ESCOLHIDO</span>` : ""}<h3>${esc(p.nome)}</h3>
-    <div class="valor">${moeda(p.preco)}<small>${p.tipo === "assinatura" ? "/mês" : ""}</small></div><ul>${(p.beneficios || "").split("\n").filter(Boolean).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
-    <a class="btn ${p.destaque ? "btn-ouro" : "btn-linha"}" href="#agendar">Quero participar</a></div>`).join("");
+  // pacote: mostra quanto sairia avulso (menor preço entre os serviços incluídos × sessões) e a economia
+  const avulso = p => { const ids = (p.servicos || "").split(",").filter(id => SERV_POR_ID[id]); return p.tipo === "pacote" && ids.length ? Math.min(...ids.map(id => SERV_POR_ID[id].preco)) * p.qtd : 0; };
+  $("planos").style.gridTemplateColumns = planos.length === 1 ? "minmax(0,420px)" : ""; $("planos").style.justifyContent = "center";
+  $("planos").innerHTML = planos.map(p => { const av = avulso(p), msg = `Olá, Meu Nobre! Quero o pacote ${p.nome} (${p.qtd} cortes por ${moeda(p.preco)}). Como faço?`;
+    return `<div class="plano cartao ${p.destaque ? "top" : ""} revela">${p.destaque ? `<span class="selo">${av > p.preco ? `ECONOMIZE ${moeda(av - p.preco)}` : "DESTAQUE"}</span>` : ""}<h3>${esc(p.nome)}</h3>
+    ${av > p.preco ? `<div style="color:var(--suave);text-decoration:line-through;margin-top:8px">${moeda(av)} avulso</div>` : ""}
+    <div class="valor">${moeda(p.preco)}<small>${p.tipo === "pacote" ? ` · ${p.qtd} cortes (${moeda(p.preco / p.qtd)} cada)` : p.tipo === "assinatura" ? "/mês" : ""}</small></div><ul>${(p.beneficios || "").split("\n").filter(Boolean).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+    <a class="btn ${p.destaque ? "btn-ouro" : "btn-linha"}" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Quero o pacote</a>
+    <p style="color:var(--suave);font-size:.76rem;margin-top:10px;text-align:center">Pague no balcão (Pix, cartão ou dinheiro). Cada corte é baixado do seu saldo.</p></div>`; }).join("");
   // avaliações reais publicadas (as de exemplo da demonstração nunca aparecem aqui)
   const reais = g.avaliacoes.filter(a => !a.exemplo), pub = reais.filter(a => a.publicado && a.publicar);
   if (pub.length) {
@@ -783,14 +925,15 @@ async function mostrarPush(titulo, corpo, img) {
 /* ---------- tempo real ---------- */
 Api.ouvir(ev => {
   if (ev.tipo === "push") return mostrarPush(ev.titulo, ev.corpo, ev.img);
-  if (ev.tipo === "gestao") return;
+  if (ev.tipo === "gestao") { Gestao.recarregar(); return; } // a gestão mudou algo: relê para não gravar por cima com uma cópia velha
   const tinha = estado.hora ? estado.hora.inicio : null;
   renderTudo();
   if (ev.tipo === "novo") aviso(tinha !== null && !estado.hora ? "Ops! Alguém acabou de reservar o horário que você escolheu. Escolha outro." : `🔥 O horário das ${hhmm(ev.ag.inicio)} acabou de ser reservado.`);
 });
 setInterval(renderTudo, 60000);
 
-renderAbas(); renderLista(); renderTudo();
+renderExtras(); renderAbas(); renderLista(); renderTudo();
+if (REMARCAR) setTimeout(() => $("agendar").scrollIntoView({ behavior: "smooth" }), 300);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 // demonstração guiada (prévias): abre uma janela ao carregar. "#id" mostra o pop-up, "id" clica no botão.
 try { const ac = sessionStorage.getItem("cap.acao"); if (ac) { sessionStorage.removeItem("cap.acao"); setTimeout(() => ac.split(",").forEach(x => x[0] === "#" ? $(x.slice(1)).classList.add("on") : $(x).click()), 500); } } catch {}
