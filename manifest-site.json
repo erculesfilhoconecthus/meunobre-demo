@@ -1,0 +1,22 @@
+{
+  "name": "Barbearia Meu Nobre",
+  "short_name": "Meu Nobre",
+  "description": "Agende seu horário na Barbearia Meu Nobre, veja os trabalhos e receba o lembrete do horário.",
+  "start_url": "index.html?app=1",
+  "scope": "./",
+  "id": "site",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0a08",
+  "theme_color": "#0b0a08",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Agendar horário", "url": "index.html?app=1#servicos", "icons": [{ "src": "assets/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Minha conta", "url": "cliente.html", "icons": [{ "src": "assets/icone-192.png", "sizes": "192x192" }] }
+  ]
+}
