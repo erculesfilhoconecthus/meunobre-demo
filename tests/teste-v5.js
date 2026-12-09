@@ -90,6 +90,18 @@ ok(fotoSegura('assets/equipe/jinor.jpg') && !fotoSegura('javascript:alert(1)') &
   ok(normalizarChavePix('092984198224', 'celular') === '+5592984198224', 'celular com 0 no DDD vira +55');
 }
 
+// sinal "usado" ao fechar a comanda: depois disso não pode ser retido nem devolvido
+{
+  const dU = somaDias(hojeISO(), 5);
+  const au = Api.criar({ data: dU, inicio: livre(dU, 'b1').inicio, barbeiro: 'b1', servicos: ['corte-social'], cliente: 'Teste Usado', fone: '92991117777', origem: 'telefone' });
+  Api.atualizar(au.id, { sinal: { valor: 10, status: 'pago' } });
+  const cu = Gestao.novaComanda({ ag: Api.ag(au.id) }); cu.pagamentos = [{ forma: 'pix', valor: cu.itens.reduce((s, x) => s + x.preco * x.qtd, 0) }];
+  Gestao.fecharComanda(cu);
+  ok(Api.ag(au.id).sinal.status === 'usado' && Api.ag(au.id).status === 'concluido', 'comanda fechada: sinal vira "usado"');
+  const nL = Gestao.dados().lancamentos.length; Gestao.cancelarNoBalcao(au.id);
+  ok(Api.ag(au.id).status === 'concluido' && Gestao.dados().lancamentos.length === nL, 'atendimento concluído não é cancelado nem lança sinal de novo');
+}
+
 // 3. folgas
 ok(!!Gestao.folgaEm(somaDias(h, 3), 'b2') && !Gestao.folgaEm(somaDias(h, 3), 'b1'), 'folga de exemplo do Vinicius');
 Gestao.dados().folgas.push({ id: 'fgT', de: depois, ate: depois, prof: '', motivo: 'Feriado teste' }); Gestao.salvar();

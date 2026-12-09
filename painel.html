@@ -174,6 +174,13 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   <div class="bts"><button class="btn btn-linha" id="bCancelar">Cancelar</button><button class="btn btn-ouro" id="bSalvar">Bloquear</button></div>
 </div></div>
 
+<!-- cancelar horário: com sinal pago, pergunta quem pediu (decide o destino do sinal) -->
+<div class="modal" id="mCanc"><div class="cartao" style="text-align:center">
+  <h3 class="titulo">Cancelar este horário?</h3>
+  <p id="mCancTxt" style="color:var(--suave);font-size:.88rem;margin-top:8px"></p>
+  <div class="bts" id="mCancBts"></div>
+</div></div>
+
 <div class="modal" id="mSair"><div class="cartao" style="text-align:center">
   <div style="font-size:2rem">⎋</div>
   <h3 class="titulo" style="margin-top:6px">Sair do app?</h3>
@@ -224,6 +231,19 @@ function abrir(u) {
   $("fotoEu").innerHTML = st.prof ? fotoDe(st.prof) : `<img class="foto-eu" src="assets/logo.jpg" alt="">`;
   try { if (localStorage.getItem("meunobre.instala") === "ok") $("instala").style.display = "none"; } catch {}
   render();
+}
+// cancelar: sem sinal pago = um botão; com sinal pago = "o cliente pediu" (regra do sinal) ou "a barbearia cancelou" (devolve)
+function abrirCancelar(id) {
+  const ag = Api.ag(id); if (!ag || ["cancelado", "faltou", "concluido", "pagamento"].includes(ag.status)) return;
+  const pago = ag.sinal && ag.sinal.status === "pago", m = $("mCanc");
+  $("mCancTxt").innerHTML = `${esc(ag.cliente)} · o horário volta a ficar livre no site.` + (pago ? `<br><br>Ele pagou sinal de <b style="color:var(--ouro)">R$ ${Number(ag.sinal.valor).toFixed(2).replace(".", ",")}</b>. Quem pediu o cancelamento?<br><small>Cliente: vale a regra do sinal (no prazo devolve; fora do prazo fica com a barbearia). Barbearia: o sinal é devolvido.</small>` : "");
+  $("mCancBts").innerHTML = `<button class="btn btn-linha" data-c="voltar">Voltar</button>` + (pago
+    ? `<button class="btn btn-linha" data-c="cliente">O cliente pediu</button><button class="btn btn-ouro" data-c="barbearia">A barbearia cancelou</button>`
+    : `<button class="btn" data-c="barbearia" style="background:#3a1610;color:#ffb3a5;border:1px solid var(--vermelho)">Cancelar horário</button>`);
+  $("mCancBts").onclick = e => { const c = e.target.closest("[data-c]"); if (!c) return; m.classList.remove("on");
+    if (c.dataset.c === "cliente") Gestao.cancelarNoBalcao(id); else if (c.dataset.c === "barbearia") Api.mudarStatus(id, "cancelado");
+    if (st.u) render(); };
+  m.classList.add("on");
 }
 $("sair").onclick = () => $("mSair").classList.add("on");
 $("sairNao").onclick = () => $("mSair").classList.remove("on");
@@ -305,10 +325,7 @@ function itemAg(a, agora) {
 document.addEventListener("click", e => {
   const d = e.target.closest("#dias .dia"); if (d) { st.data = d.dataset.d; render(); return; }
   const b = e.target.closest("[data-acao]");
-  if (b) { if (b.dataset.acao === "cancelado") { if (!confirm("Cancelar este agendamento? O horário volta a ficar livre no site.")) return;
-      const ag = Api.ag(b.dataset.id);
-      // sinal pago: se foi o cliente que pediu, vale a regra do sinal; se foi a barbearia, o sinal é devolvido
-      if (ag && ag.sinal && ag.sinal.status === "pago" && confirm("O CLIENTE pediu o cancelamento?\n\nOK = sim (vale a regra do sinal)\nCancelar = não, a barbearia cancelou (sinal devolvido)")) { Gestao.cancelarNoBalcao(ag.id); render(); return; } }
+  if (b) { if (b.dataset.acao === "cancelado") { abrirCancelar(b.dataset.id); return; }
     Api.mudarStatus(b.dataset.id, b.dataset.acao); render(); return; }
   const x = e.target.closest("[data-desbloq]"); if (x) { Api.desbloquear(x.dataset.desbloq); render(); }
 });
