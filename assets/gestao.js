@@ -34,6 +34,7 @@ const MENU = [
   ["receber", "Contas a receber", "arrow-down-to-line", "financeiro"],
   ["bancos", "Bancos", "landmark", "financeiro"],
   ["comissoes", "Comissões", "percent", "financeiro"],
+  ["desempenho", "Desempenho da equipe", "chart-bar-big", "financeiro"],
   ["resultado", "Resultado do mês", "chart-column", "financeiro"],
   ["Marketing"],
   ["instagram", "Instagram", "instagram", "marketing"],
@@ -44,10 +45,12 @@ const MENU = [
   ["clientes", "Clientes", "users", "cadastros"],
   ["fornecedores", "Fornecedores", "truck", "cadastros"],
   ["profissionais", "Profissionais", "contact", "cadastros"],
+  ["equipe", "Equipe e senhas", "key-round", "equipe"],
   ["servicos", "Serviços", "scissors", "cadastros"],
   ["produtos", "Produtos e estoque", "package", "cadastros"],
   ["promocoes", "Promoções", "tag", "cadastros"],
-  ["pacotes", "Pacotes e clube", "gift", "cadastros"],
+  ["pacotes", "Clube Nobre (pacotes)", "gift", "cadastros"],
+  ["regras", "Agendamento online", "calendar-cog", "regras"],
   ["Suporte"],
   ["suporte", "Pedir alteração", "life-buoy", "suporte"],
   ["Meu negócio · administrador"],
@@ -105,6 +108,9 @@ function campo(f, v) {
   if (f.t === "perms") { const sel = val || [];
     return `<div class="full"><div class="dica" style="margin-bottom:6px">${f.l}</div><div class="chips-sel" id="${id}">${PERMISSOES.map(([k, t]) => `<button type="button" class="${sel.includes(k) ? "on" : ""}" data-sv="${k}">${t}</button>`).join("")}</div></div>`; }
   if (f.t === "check") return `<label class="chk ${cls}"><input type="checkbox" id="${id}" ${val ? "checked" : ""}> ${f.l}</label>`;
+  if (f.t === "foto") return `<div class="full fotocampo"><span class="fprev" id="${id}_p">${fotoSegura(val) ? `<img src="${esc(fotoSegura(val))}" alt="">` : ic("camera")}</span><div><div class="dica" style="margin-bottom:6px">${f.l}</div>
+    <label class="b" style="cursor:pointer">${ic("upload")}Escolher foto<input type="file" accept="image/*" data-ch="fotoArq" data-k="${id}" hidden></label> <button type="button" class="b p" data-a="fotoTira" data-k="${id}">Remover foto</button>
+    ${f.dica ? `<small class="dica" style="display:block;margin-top:6px">${f.dica}</small>` : ""}</div><input type="hidden" id="${id}" value="${esc(val)}"></div>`;
   let inp;
   if (f.t === "select") inp = `<select id="${id}">${(typeof f.op === "function" ? f.op() : f.op).map(([a, b]) => `<option value="${esc(a)}" ${String(a) === String(val) ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
   else if (f.t === "area") inp = `<textarea id="${id}" rows="${f.rows || 3}">${esc(val)}</textarea>`;
@@ -158,18 +164,28 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => { const b = e.target.closest("[data-ch]"); if (b && A[b.dataset.ch]) A[b.dataset.ch](b.dataset, b, e); });
 A.fechar = fechar;
 A.menu = () => $("#lado").classList.toggle("on");
+// foto: reduz para 360 px (quadrada, recorte central) e guarda como imagem leve. No sistema real vai para o armazenamento do Supabase.
+A.fotoArq = (d, el) => { const f = el.files[0]; if (!f) return; const img = new Image();
+  img.onload = () => { const c = document.createElement("canvas"), t = 360, s = Math.min(img.width, img.height); c.width = c.height = t;
+    c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, t, t);
+    const url = c.toDataURL("image/jpeg", .82); document.getElementById(d.k).value = url; document.getElementById(d.k + "_p").innerHTML = `<img src="${url}" alt="">`; URL.revokeObjectURL(img.src); };
+  img.src = URL.createObjectURL(f); };
+A.fotoTira = d => { document.getElementById(d.k).value = ""; document.getElementById(d.k + "_p").innerHTML = ic("camera"); icones(); };
 $("#mg").addEventListener("click", e => { if (e.target.id === "mg") fechar(); });
 addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
 
 /* ---------------- login ---------------- */
 function entrar(u) {
+  if (u.perfil === "Barbeiro") return aviso(`Olá, ${esc(u.nome)}! Barbeiro entra pelo <a href="painel.html" style="color:var(--ouro2)">app do barbeiro</a>, com o mesmo usuário e senha.`);
   S.user = u; try { localStorage.setItem("meunobre.gestao.user", u.id); } catch {}
   $("#login").style.display = "none"; $("#app").classList.add("on");
   $("#euNome").textContent = u.nome; ir(); relogio();
 }
 $("#lEntrar").onclick = () => { const u = Gestao.login($("#lUser").value, $("#lSenha").value); if (!u) return aviso("Usuário ou senha incorretos."); entrar(u); };
 $("#lSenha").onkeydown = e => { if (e.key === "Enter") $("#lEntrar").click(); };
-A.sair = () => { try { localStorage.removeItem("meunobre.gestao.user"); } catch {} location.hash = ""; location.reload(); };
+A.sair = () => modal({ titulo: "Sair do sistema?", html: `<p>Você vai sair como <b>${esc(S.user.nome)}</b>. Para entrar de novo é preciso usuário e senha.</p>
+    ${G().comandas.some(c => c.status === "aberta") ? `<p class="dica" style="margin-top:8px">Há comandas em aberto. Elas continuam salvas.</p>` : ""}`,
+  botoes: [{ t: "Continuar aqui", a: fechar }, { t: `${ic("log-out")} Sair agora`, cls: "verm", a: () => { try { localStorage.removeItem("meunobre.gestao.user"); } catch {} location.hash = ""; location.reload(); } }] });
 function relogio() { $("#relogio").textContent = hhmm(minutosAgora()); }
 setInterval(() => { if (!S.user) return; relogio(); if (!$("#mg").classList.contains("on") && ["inicio", "fila", "agenda"].includes(S.tela) && document.activeElement.tagName !== "INPUT") desenhar(); }, 30000);
 
@@ -244,21 +260,39 @@ function cartaoAg(a) {
     pagamento: `<button class="b p ouro" data-a="finalizar" data-id="${a.id}">${ic("credit-card")}Fechar comanda</button>`,
     concluido: `<button class="b p" data-a="ver-comanda-ag" data-id="${a.id}">Ver comanda</button>`,
   }[s] || "";
+  const cli = a.clienteId ? Gestao.cliente(a.clienteId) : null, sn = a.sinal;
+  const extra = (sn ? sn.status === "pago" ? `<span class="tag verde">sinal pago ${reais(sn.valor)}</span>` : sn.status === "pendente" ? `<span class="tag ouro">sinal pendente ${reais(sn.valor)}</span>` : "" : "")
+    + (cli && cli.bloqueado ? `<span class="tag verm">bloqueado</span>` : cli && Gestao.faltas(cli) ? `<span class="tag verm">${Gestao.faltas(cli)} falta(s)</span>` : "") + ((a.extras || []).length ? `<span class="tag" title="${esc(a.extras.map(x => x.rotulo + " " + x.valor).join(" · "))}">${ic("message-circle-question")}respostas</span>` : "");
+  const btSinal = sn && sn.status === "pendente" && ["confirmado", "atrasado", "aguardando"].includes(s) ? `<button class="b p verde" data-a="sinalOk" data-id="${a.id}">${ic("badge-check")}Sinal recebido</button>` : "";
   const tempo = s === "atendimento" && a.iniciou != null ? `há ${Math.max(0, agora - a.iniciou)} min` : s === "atrasado" ? `${agora - a.inicio} min de atraso` : `até ${hhmm(a.fim)}`;
   return `<div class="ca st-${s} ${S.novos.has(a.id) ? "novo" : ""}"><div class="h">${hhmm(a.inicio)}<span>${tempo}</span></div>
     <div class="c">${esc(a.cliente)}</div><div class="s">${esc(servNomes(a.servicos))} · ${reais(a.total)}</div>
-    <div class="tg"><span class="tag">${esc(nomeProf(a.barbeiro))}</span>${org}</div><div class="ac">${ac}<button class="b p" data-a="ver-ag" data-id="${a.id}" title="Detalhes">${ic("ellipsis")}</button></div></div>`;
+    <div class="tg"><span class="tag">${esc(nomeProf(a.barbeiro))}</span>${org}${extra}</div><div class="ac">${btSinal}${ac}<button class="b p" data-a="ver-ag" data-id="${a.id}" title="Detalhes">${ic("ellipsis")}</button></div></div>`;
 }
+// foto do profissional (ou as iniciais enquanto não houver foto)
+const fotoProf = (p, cls = "av") => p && fotoSegura(p.foto) ? `<img class="${cls} foto" src="${esc(fotoSegura(p.foto))}" alt="">` : `<span class="${cls}">${iniciais(p ? p.nome : "?")}</span>`;
+/* cartões dos barbeiros no topo do dia: mostram quem está livre e o previsto; clicar filtra o quadro */
+function cartoesBarbeiros(data, sel) {
+  const profs = G().profissionais.filter(p => p.ativo), hoje = data === hojeISO();
+  const todos = Gestao.previstoDia(null, data);
+  return `<div class="barbcards">
+    <button class="bcard ${!sel ? "on" : ""}" data-a="filaProf" data-id=""><span class="av">${ic("users")}</span><span class="bi"><b>Todos</b><small>${todos.qtd} atendimentos · previsto ${reais(todos.valor)}</small></span></button>
+    ${profs.map(p => { const pv = Gestao.previstoDia(p.id, data), l = hoje ? livreAgora(p.id) : null;
+      const st = !l ? `<small>${pv.qtd} na agenda</small>` : l.livre ? `<small class="pos">● Livre agora${l.prox ? ` até ${hhmm(l.prox.inicio)}` : ""}</small>` : `<small class="neg">● Com ${esc(l.quem.split(" ")[0])} até ${hhmm(l.ate)}</small>`;
+      return `<button class="bcard ${sel === p.id ? "on" : ""}" data-a="filaProf" data-id="${p.id}">${fotoProf(p)}<span class="bi"><b>${esc(p.nome)}</b>${st}
+        <span class="bn"><span><em>${pv.qtd}</em>atend.</span><span><em>${reais(pv.valor)}</em>previsto</span><span><em>${reais(pv.com)}</em>comissão</span></span></span></button>`; }).join("")}
+  </div>`;
+}
+A.filaProf = d => { S.filtro.prof = d.id; desenhar(); };
 TELAS.fila = () => {
   const f = S.filtro.prof || "", ags = Api.agendamentos(S.data).filter(a => !f || a.barbeiro === f);
   const por = {}; COLS.forEach(c => por[c[0]] = []);
   ags.forEach(a => { const s = statusReal(a); if (por[s]) por[s].push(a); });
   const perdidos = ags.filter(a => a.status === "faltou");
-  const html = `
+  const html = `${cartoesBarbeiros(S.data, f)}
   <div class="ferr">
     <input type="date" value="${S.data}" data-ch="mudaData">
-    <select data-ch="filtroProf"><option value="">Todos os profissionais</option>${G().profissionais.filter(p => p.ativo).map(p => `<option value="${p.id}" ${f === p.id ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select>
-    <span class="dica">${ags.length} atendimentos · ${perdidos.length} falta(s) · atrasado = ${CONFIG.tolerancia} min sem chegar</span><span class="sp"></span>
+    <span class="dica">${f ? `Mostrando só ${esc(nomeProf(f))} · ` : ""}${ags.length} atendimentos · ${perdidos.length} falta(s) · atrasado = ${CONFIG.tolerancia} min sem chegar</span><span class="sp"></span>
     <button class="b" data-a="novo-ag">${ic("phone")}Agendar por telefone</button>
     <a class="b ouro" href="#/venda">${ic("circle-plus")}Atendimento sem agendamento</a>
   </div>
@@ -269,10 +303,18 @@ A.mudaData = (d, el) => { S.data = el.value || hojeISO(); desenhar(); };
 A.filtroProf = (d, el) => { S.filtro.prof = el.value; desenhar(); };
 A.st = d => {
   const a = Api.mudarStatus(d.id, d.s);
-  if (d.s === "faltou") { const esp = G().espera.length; aviso(`Marcado como falta. O horário voltou para o site.${esp ? ` Há ${esp} pessoa(s) na lista de espera.` : ""}`); }
-  else aviso(`${a.cliente}: ${STATUS[d.s]}`);
+  const esp = ["faltou", "cancelado"].includes(d.s) ? G().envios.filter(e => e.auto === "espera" && e.ref === a.id && e.status === "pendente").length : 0;
+  if (d.s === "faltou") aviso(`Marcado como falta. O horário voltou para o site.${a.sinal && a.sinal.status === "retido" ? ` Sinal de ${reais(a.sinal.valor)} retido.` : ""}${esp ? ` ${esp} aviso(s) prontos para a lista de espera em Mensagens automáticas.` : ""}`);
+  else if (d.s === "cancelado") aviso(`Horário cancelado e liberado no site.${esp ? ` ${esp} aviso(s) prontos para a lista de espera.` : ""}`);
+  else aviso(`${esc(a.cliente)}: ${STATUS[d.s]}`);
   fechar(); desenhar();
+  // faltou de novo: sugere bloquear o agendamento online desse cliente
+  const c = d.s === "faltou" && a.clienteId ? Gestao.cliente(a.clienteId) : null;
+  if (c && Gestao.sugerirBloqueio(c)) modal({ titulo: "Bloquear agendamento online?", html: `<p><b>${esc(c.nome)}</b> já faltou <b>${Gestao.faltas(c)} vezes</b> (${c.faltas.map(f => dC(f.data)).join(", ")}).</p>
+    <p class="dica" style="margin-top:8px">Bloqueado, ele não consegue mais agendar pelo site: aparece a mensagem para falar com a barbearia no WhatsApp. A recepção continua podendo agendar por telefone. Dá para desbloquear a qualquer momento na ficha do cliente.</p>`,
+    botoes: [{ t: "Agora não", a: fechar }, { t: "Bloquear", cls: "verm", a: () => { Gestao.bloquear(c.id, `${Gestao.faltas(c)} faltas`, S.user.nome); fechar(); desenhar(); aviso(`${esc(c.nome)} bloqueado no agendamento online.`); } }] });
 };
+A.sinalOk = d => { const a = Gestao.confirmarSinal(d.id); if (a) aviso(`Sinal de ${reais(a.sinal.valor)} de ${esc(a.cliente)} confirmado. Ele entra como pagamento na comanda.`); fechar(); desenhar(); };
 A["ver-ag"] = d => {
   const a = Api.ag(d.id); if (!a) return;
   const s = statusReal(a), c = a.clienteId ? Gestao.cliente(a.clienteId) : null;
@@ -286,10 +328,14 @@ A["ver-ag"] = d => {
       <tr><td class="sub">WhatsApp</td><td>${esc(a.fone)}</td></tr>
       <tr><td class="sub">Origem</td><td>${{ site: "Agendou pelo site", balcao: "Balcão (sem agendamento)", telefone: "Recepção / telefone", exemplo: "Agendamento" }[a.origem] || a.origem}</td></tr>
       ${a.obs ? `<tr><td class="sub">Observação</td><td>${esc(a.obs)}</td></tr>` : ""}
+      ${(a.extras || []).map(x => `<tr><td class="sub">${esc(x.rotulo)}</td><td>${esc(x.valor)}</td></tr>`).join("")}
+      ${a.sinal ? `<tr><td class="sub">Sinal Pix</td><td>${reais(a.sinal.valor)} · ${{ pendente: "aguardando pagamento", pago: "pago", devolver: "a devolver (cancelou no prazo)", retido: "retido (faltou)", expirado: "não pago, horário liberado", transferido: "passou para a nova data", cancelado: "cancelado" }[a.sinal.status] || a.sinal.status}</td></tr>` : ""}
+      ${a.remarcadoPara ? `<tr><td class="sub">Remarcado</td><td>O cliente remarcou pelo site</td></tr>` : ""}
       ${hist ? `<tr><td class="sub">Linha do tempo</td><td class="dica">${hist}</td></tr>` : ""}
     </tbody></table>`,
     botoes: [
       c && { t: "Ficha do cliente", a: () => A.ficha({ id: c.id }) },
+      a.sinal && a.sinal.status === "pendente" && { t: "Sinal recebido", cls: "verde", a: () => A.sinalOk({ id: a.id }) },
       ["confirmado", "atrasado"].includes(s) && { t: "Cancelar horário", cls: "verm", a: () => { if (confirm("Cancelar? O horário volta a ficar livre no site.")) A.st({ id: a.id, s: "cancelado" }); } },
       ["confirmado", "atrasado"].includes(s) && { t: "Faltou", a: () => A.st({ id: a.id, s: "faltou" }) },
       ["confirmado", "atrasado"].includes(s) && { t: "Cliente chegou", cls: "verde", a: () => A.st({ id: a.id, s: "aguardando" }) },
@@ -386,7 +432,7 @@ TELAS.venda = () => {
   <div class="g2"><div class="pn cartao">
     <h3>${ic("user")} Cliente</h3><div class="form">${seletorCliente()}</div>
     <h3 style="margin-top:16px">${ic("contact")} Profissional</h3>
-    <div class="profs">${profs.map(p => { const l = livreAgora(p.id); return `<button class="prof ${VD.prof === p.id ? "on" : ""}" data-a="vdProf" data-id="${p.id}"><span class="av">${iniciais(p.nome)}</span><span><b>${esc(p.nome)}</b>
+    <div class="profs">${profs.map(p => { const l = livreAgora(p.id); return `<button class="prof ${VD.prof === p.id ? "on" : ""}" data-a="vdProf" data-id="${p.id}">${fotoProf(p)}<span><b>${esc(p.nome)}</b>
       <small class="${l.livre ? "pos" : "neg"}">${l.livre ? "● Livre agora" + (l.prox ? ` até ${hhmm(l.prox.inicio)}` : "") : `● Ocupado até ${hhmm(l.ate)}`}</small></span></button>`; }).join("")}</div>
     <h3 style="margin-top:16px">${ic("scissors")} Serviços</h3>${seletorServicos()}
   </div>
@@ -430,7 +476,11 @@ A.finalizar = d => {
   const aberta = G().comandas.find(c => c.agId === a.id && c.status === "aberta");
   abrirComanda(aberta || Gestao.novaComanda({ ag: a }));
 };
-function abrirComanda(c) { CK = JSON.parse(JSON.stringify(c)); if (!CK.pagamentos.length) CK.pagamentos = [{ forma: "pix", valor: 0, auto: true }]; desenharComanda(); }
+function abrirComanda(c) { CK = JSON.parse(JSON.stringify(c));
+  // sinal já pago pelo Pix entra como o primeiro pagamento da comanda
+  const ag = CK.agId ? Api.ag(CK.agId) : null, sn = ag && ag.sinal && ag.sinal.status === "pago" ? ag.sinal : null;
+  if (!CK.pagamentos.length) CK.pagamentos = sn ? [{ forma: "pix", valor: Math.min(sn.valor, totalComanda(CK)), auto: false, sinal: true }, { forma: "pix", valor: Math.max(0, r2(totalComanda(CK) - sn.valor)), auto: false }] : [{ forma: "pix", valor: 0, auto: true }];
+  desenharComanda(); }
 function subtotal() { return r2(CK.itens.reduce((t, x) => t + x.preco * x.qtd, 0)); }
 function desenharComanda() {
   const g = G(), cli = CK.clienteId ? Gestao.cliente(CK.clienteId) : null, st = cli ? Gestao.stats()[cli.id] : null;
@@ -455,7 +505,7 @@ function desenharComanda() {
       <div class="form" style="margin-top:12px">
         <label>Adicionar serviço<select data-ch="ckAddS"><option value="">—</option>${Object.values(SERV_POR_ID).filter(s => s.ativo !== false).map(s => `<option value="${s.id}">${esc(s.nome)} · ${reais(s.preco)}</option>`).join("")}</select></label>
         <label>Adicionar produto<select data-ch="ckAddP"><option value="">—</option>${g.produtos.filter(p => p.ativo).map(p => `<option value="${p.id}" ${p.estoque <= 0 ? "disabled" : ""}>${esc(p.nome)} · ${reais(p.preco)} (${p.estoque} em estoque)</option>`).join("")}</select></label>
-        <label>Vender pacote / plano<select data-ch="ckAddK"><option value="">—</option>${g.pacotes.filter(p => p.ativo).map(p => `<option value="${p.id}">${esc(p.nome)} · ${reais(p.preco)}</option>`).join("")}</select></label>
+        <label>Vender pacote (Clube Nobre)<select data-ch="ckAddK"><option value="">—</option>${g.pacotes.filter(p => p.ativo).map(p => `<option value="${p.id}">${esc(p.nome)} · ${reais(p.preco)}</option>`).join("")}</select></label>
         <label>Profissional<select data-ch="ckProf">${g.profissionais.map(p => `<option value="${p.id}" ${CK.profissional === p.id ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select></label>
       </div></div>
     <div class="tot">
@@ -475,6 +525,10 @@ function desenharComanda() {
 function fecharCK() {
   const tot = r2(subtotal() - (CK.desconto || 0)), pago = r2(CK.pagamentos.reduce((t, p) => t + (+p.valor || 0), 0));
   if (!CK.itens.length) return aviso("A comanda está vazia.");
+  // uso de pacote não pode passar do saldo (somando todos os itens do mesmo pacote) nem da validade
+  const uso = {}; CK.itens.filter(x => x.tipo === "pac").forEach(x => uso[x.ref] = (uso[x.ref] || 0) + x.qtd);
+  const semSaldo = Object.entries(uso).find(([ref, q]) => { const pv = G().pacotesVendidos.find(y => y.id === ref); return !pv || q > pv.saldo || pv.venc < CK.data; });
+  if (semSaldo) return aviso("O uso do pacote passa do saldo ou da validade. Cobre o restante como serviço avulso.");
   if (pago < tot - 0.009) return aviso(`Faltam ${reais(tot - pago)} no pagamento.`);
   if (pago > tot + 0.009) { const din = CK.pagamentos.find(p => p.forma === "dinheiro"); if (!din) return aviso("Pagamento maior que o total. Ajuste os valores."); din.valor = r2(din.valor - (pago - tot)); }
   CK.pagamentos = CK.pagamentos.filter(p => +p.valor > 0).map(p => ({ forma: p.forma, valor: +p.valor }));
@@ -492,7 +546,8 @@ A.ckAddS = (d, el) => { const s = SERV_POR_ID[el.value]; if (s) CK.itens.push({ 
 A.ckAddP = (d, el) => { const p = G().produtos.find(x => x.id === el.value); if (p) CK.itens.push({ tipo: "p", id: p.id, nome: p.nome, qtd: 1, preco: p.preco, custo: p.custo }); desenharComanda(); };
 A.ckAddK = (d, el) => { const p = G().pacotes.find(x => x.id === el.value); if (p) CK.itens.push({ tipo: "venda-pac", id: p.id, nome: p.nome, qtd: 1, preco: p.preco, custo: 0 }); desenharComanda(); };
 A.ckProf = (d, el) => { CK.profissional = el.value; };
-A.ckPac = d => { const x = CK.itens[+d.i]; x.tipo = "pac"; x.preco = 0; x.ref = d.pv; x.nome += " (pacote)"; desenharComanda(); };
+A.ckPac = d => { const g = G(), x = CK.itens[+d.i], pv = g.pacotesVendidos.find(y => y.id === d.pv), pk = pv && g.pacotes.find(k => k.id === pv.pacote);
+  x.tipo = "pac"; x.preco = 0; x.ref = d.pv; x.nome += " (pacote)"; x.valorRef = pk && pk.qtd ? r2(pk.preco / pk.qtd) : 0; desenharComanda(); };
 A.ckCupom = () => { const p = Gestao.cupom($("#ckCupom").value); if (!p) return aviso("Cupom inválido ou vencido.");
   CK.cupom = p.cupom; CK.benefCadastro = false; CK.desconto = Gestao.descontoDe(p, subtotal()); desenharComanda(); aviso(`Cupom ${p.cupom}: ${p.tipo === "%" ? p.valor + "%" : reais(p.valor)} de desconto.`); };
 A.ckBenef = () => { const b = Gestao.beneficios(Gestao.cliente(CK.clienteId)).find(x => x.id === "cadastro"); if (!b) return;
@@ -519,7 +574,7 @@ A["ver-comanda-ag"] = d => { const c = G().comandas.find(x => x.agId === d.id); 
 TELAS.comandas = () => {
   const aba = S.aba.comandas || "abertas", g = G(), hoje = hojeISO();
   const de = S.filtro.cDe || somaDias(hoje, -6), ate = S.filtro.cAte || hoje;
-  const lista = aba === "abertas" ? g.comandas.filter(c => c.status === "aberta") : g.comandas.filter(c => c.status === "fechada" && c.data >= de && c.data <= ate).sort((a, b) => (b.data + pad(b.hora || 0)).localeCompare(a.data + pad(a.hora || 0)));
+  const lista = aba === "abertas" ? g.comandas.filter(c => c.status === "aberta") : g.comandas.filter(c => c.status === "fechada" && c.data >= de && c.data <= ate).sort((a, b) => b.data.localeCompare(a.data) || (b.hora || 0) - (a.hora || 0));
   const tot = lista.reduce((t, c) => t + (c.total ?? totalComanda(c)), 0);
   const porForma = {}; lista.forEach(c => (c.pagamentos || []).forEach(p => porForma[p.forma] = (porForma[p.forma] || 0) + p.valor));
   return `<div class="ferr"><div class="abas"><button class="${aba === "abertas" ? "on" : ""}" data-a="aba" data-t="comandas" data-v="abertas">Em aberto (${g.comandas.filter(c => c.status === "aberta").length})</button><button class="${aba === "fechadas" ? "on" : ""}" data-a="aba" data-t="comandas" data-v="fechadas">Fechadas</button></div>
@@ -560,7 +615,7 @@ TELAS.historico = () => {
     .map(c => ({ data: c.data, hora: c.hora || 0, cliente: c.clienteNome, prof: c.profissional, servicos: c.itens.map(x => x.nome).join(", "), valor: c.total, pg: c.pagamentos.map(p => formaCfg(g, p.forma).nome).join(" + "), origem: c.origem, st: "concluido", id: c.id }));
   const perd = Api.todos().filter(a => ["faltou", "cancelado"].includes(a.status) && a.data >= de && a.data <= ate && (!pf || a.barbeiro === pf) && (!q || a.cliente.toLowerCase().includes(q)))
     .map(a => ({ data: a.data, hora: a.inicio, cliente: a.cliente, prof: a.barbeiro, servicos: servNomes(a.servicos), valor: 0, pg: "—", origem: a.origem, st: a.status }));
-  const linhas = [...fech, ...perd].sort((a, b) => (b.data + pad(b.hora)).localeCompare(a.data + pad(a.hora)));
+  const linhas = [...fech, ...perd].sort((a, b) => b.data.localeCompare(a.data) || b.hora - a.hora);
   return `<div class="ferr"><span class="dica">de</span><input type="date" value="${de}" data-ch="filtroData" data-k="hDe"><span class="dica">até</span><input type="date" value="${ate}" data-ch="filtroData" data-k="hAte">
     <select data-ch="filtroSel" data-k="hProf"><option value="">Todos os profissionais</option>${g.profissionais.map(p => `<option value="${p.id}" ${pf === p.id ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select>
     <input placeholder="Cliente" value="${esc(S.filtro.hQ || "")}" data-ch="filtroSel" data-k="hQ"></div>
@@ -686,13 +741,65 @@ A.contaBanco = () => { const fs = [{ k: "nome", l: "Nome da conta", ph: "Ex.: Ba
 TELAS.comissoes = () => {
   const g = G(), mes = S.filtro.coMes || hojeISO().slice(0, 7), lista = comissoesPorProf(g, mes + "-01", mes + "-31");
   const pagoDe = id => g.pagar.filter(p => p.ref === `com:${id}:${mes}`);
-  return `<div class="ferr"><input type="month" value="${mes}" data-ch="filtroSel" data-k="coMes"><span class="dica">Comissão sobre serviços (descontos abatidos). Percentual de cada profissional em Cadastros → Profissionais.</span></div>
-  <div class="cartao tw"><table class="t"><thead><tr><th>Profissional</th><th class="n">Atendimentos</th><th class="n">Serviços</th><th class="n">Produtos vendidos</th><th class="n">Base</th><th class="n">%</th><th class="n">Comissão</th><th>Situação</th><th></th></tr></thead><tbody>
-  ${lista.map(x => { const pg = pagoDe(x.id); return `<tr><td>${esc(x.nome)}</td><td class="n">${x.atend}</td><td class="n">${reais(x.servicos)}</td><td class="n sub">${reais(x.prod)}</td><td class="n">${reais(x.base)}</td><td class="n">${x.pct}%</td><td class="n ouro">${reais(x.comissao)}</td>
-    <td>${x.pct === 0 ? `<span class="tag">proprietário</span>` : pg.length ? (pg.every(p => p.pago) ? `<span class="tag verde">paga</span>` : `<span class="tag ouro">lançada em contas a pagar</span>`) : `<span class="tag">a lançar</span>`}</td>
+  const soma = k => lista.reduce((t, x) => t + x[k], 0);
+  return `<div class="ferr"><input type="month" value="${mes}" data-ch="filtroSel" data-k="coMes"><span class="dica">Serviço: % do barbeiro sobre o valor cobrado (desconto rateado). Uso do Clube Nobre: conta o valor de uma sessão do pacote. Venda: % sobre produtos e pacotes que ele vendeu. Percentuais em Cadastros → Profissionais.</span>
+    <span class="sp"></span><a class="b" href="#/desempenho">${ic("chart-bar-big")}Ver gráficos e relatório</a></div>
+  <div class="cartao tw"><table class="t"><thead><tr><th>Profissional</th><th class="n">Atend.</th><th class="n">Serviços</th><th class="n">Usos do clube</th><th class="n">% serviço</th><th class="n">Comissão serviços</th><th class="n">Vendas (produtos + pacotes)</th><th class="n">% venda</th><th class="n">Comissão vendas</th><th class="n">Total</th><th>Situação</th><th></th></tr></thead><tbody>
+  ${lista.map(x => { const pg = pagoDe(x.id); return `<tr><td><b>${esc(x.nome)}</b></td><td class="n">${x.atend}</td><td class="n">${reais(x.servicos)}</td><td class="n">${x.usosPacote}</td><td class="n">${x.pct}%</td><td class="n">${reais(x.comServ)}</td>
+    <td class="n sub">${reais(x.prod + x.pacotes)}</td><td class="n">${x.pctVenda}%</td><td class="n">${reais(x.comVenda)}</td><td class="n ouro"><b>${reais(x.comissao)}</b></td>
+    <td>${pg.length ? (pg.every(p => p.pago) ? `<span class="tag verde">paga</span>` : `<span class="tag ouro">lançada em contas a pagar</span>`) : `<span class="tag">a lançar</span>`}</td>
     <td class="n">${x.comissao > 0 && !pg.length ? `<button class="b p" data-a="lancarCom" data-id="${x.id}" data-m="${mes}" data-v="${x.comissao}">Lançar a pagar</button>` : ""}</td></tr>`; }).join("")}
-  </tbody><tfoot><tr><td>Total</td><td class="n">${lista.reduce((t, x) => t + x.atend, 0)}</td><td class="n">${reais(lista.reduce((t, x) => t + x.servicos, 0))}</td><td></td><td></td><td></td><td class="n ouro">${reais(lista.reduce((t, x) => t + x.comissao, 0))}</td><td></td><td></td></tr></tfoot></table></div>`;
+  </tbody><tfoot><tr><td>Total</td><td class="n">${soma("atend")}</td><td class="n">${reais(soma("servicos"))}</td><td class="n">${soma("usosPacote")}</td><td></td><td class="n">${reais(soma("comServ"))}</td><td class="n">${reais(soma("prod") + soma("pacotes"))}</td><td></td><td class="n">${reais(soma("comVenda"))}</td><td class="n ouro">${reais(soma("comissao"))}</td><td></td><td></td></tr></tfoot></table></div>`;
 };
+
+/* ================================================================= DESEMPENHO DA EQUIPE (visão gerencial) */
+// filtros de período usados aqui e no app do barbeiro
+function periodoRapido(k) { const h = hojeISO(), d = new Date();
+  return { hoje: [h, h], ontem: [somaDias(h, -1), somaDias(h, -1)], sete: [somaDias(h, -6), h], mes: [h.slice(0, 8) + "01", h],
+    passado: (() => { const a = new Date(d.getFullYear(), d.getMonth() - 1, 1), b = new Date(d.getFullYear(), d.getMonth(), 0); return [dataISO(a), dataISO(b)]; })() }[k] || [h, h]; }
+const minDe = s => { if (!s) return null; const [a, b] = s.split(":").map(Number); return a * 60 + b; };
+// barras agrupadas: uma barra por barbeiro em cada grupo (ex.: comissão por corte e por barbeiro)
+function barrasGrupo(grupos, series) {
+  const max = Math.max(1, ...grupos.flatMap(g => series.map(s => g.v[s.id] || 0)));
+  return `<div class="leg">${series.map((s, i) => `<span><i class="c${i}"></i>${esc(s.nome)}</span>`).join("")}</div>
+  <div class="bgrp">${grupos.map(g => `<div class="gr"><div class="bs">${series.map((s, i) => `<i class="c${i}" style="height:${Math.max(1, (g.v[s.id] || 0) / max * 100)}%" title="${esc(s.nome)} · ${esc(g.n)}: ${reais(g.v[s.id] || 0)}"></i>`).join("")}</div><span title="${esc(g.n)}">${esc(g.n)}</span></div>`).join("")}</div>`;
+}
+TELAS.desempenho = () => {
+  const g = G(), F = S.filtro, h = hojeISO(), de = F.dDe || periodoRapido("mes")[0], ate = F.dAte || h, prof = F.dProf || "";
+  const r = Gestao.relatorio({ de, ate, prof, hIni: minDe(F.dHi), hFim: minDe(F.dHf), cliente: F.dCli });
+  const profs = g.profissionais.filter(p => p.ativo || r.porProf.some(x => x.id === p.id));
+  // comissão por corte e por barbeiro (mesmos filtros, sem o de profissional, para comparar)
+  const rTodos = prof ? Gestao.relatorio({ de, ate, hIni: minDe(F.dHi), hFim: minDe(F.dHf), cliente: F.dCli }) : r;
+  const porCorte = {}; rTodos.linhas.forEach(l => l.det.filter(x => x.tipo === "s" || x.tipo === "pac").forEach(x => { const n = x.nome.replace(/ \(pacote\)$/, "");
+    (porCorte[n] = porCorte[n] || { n, v: {}, t: 0 }).v[l.prof] = (porCorte[n].v[l.prof] || 0) + x.com; porCorte[n].t += x.com; }));
+  const grupos = Object.values(porCorte).sort((a, b) => b.t - a.t).slice(0, 8);
+  const rapido = [["hoje", "Hoje"], ["ontem", "Ontem"], ["sete", "7 dias"], ["mes", "Este mês"], ["passado", "Mês passado"]];
+  return `<div class="ferr">${rapido.map(([k, t]) => { const [a, b] = periodoRapido(k); return `<button class="b ${de === a && ate === b ? "ouro" : ""}" data-a="dRapido" data-k="${k}">${t}</button>`; }).join("")}
+    <span class="dica">de</span><input type="date" value="${de}" data-ch="filtroData" data-k="dDe"><span class="dica">até</span><input type="date" value="${ate}" data-ch="filtroData" data-k="dAte">
+    <span class="dica">horário</span><input type="time" value="${F.dHi || ""}" step="1800" data-ch="filtroSel" data-k="dHi"><span class="dica">às</span><input type="time" value="${F.dHf || ""}" step="1800" data-ch="filtroSel" data-k="dHf">
+    <input placeholder="Cliente" value="${esc(F.dCli || "")}" data-ch="filtroSel" data-k="dCli" style="width:150px">
+    ${F.dHi || F.dHf || F.dCli ? `<button class="b p" data-a="dLimpa">${ic("x")}Limpar</button>` : ""}</div>
+  ${cartoesEquipe(profs, rTodos, prof)}
+  <div class="kpis">${kpi("Atendimentos", r.qtd, `${dC(de)} a ${dC(ate)}`)}${kpi("Faturado", reais(r.valor), `ticket ${reais(r.qtd ? r.valor / r.qtd : 0)}`)}${kpi("Comissão de serviços", reais(r.comServ))}${kpi("Comissão de vendas", reais(r.comVenda))}${kpi("Comissão total", reais(r.com), r.valor ? `${Math.round(r.com / r.valor * 100)}% do faturado` : "", "bom")}</div>
+  <div class="g2i">
+    <div class="pn cartao"><h3>${ic("users")} Comissão por barbeiro <span class="d">serviços + vendas</span></h3>${hbar(rTodos.porProf.map(x => ({ n: nomeProf(x.id), v: r2(x.com), f: `${reais(x.com)} · ${x.qtd} atend.` })).sort((a, b) => b.v - a.v))}
+      <h3 style="margin-top:16px">${ic("chart-column")} Comissão por dia ${prof ? `<span class="d">${esc(nomeProf(prof))}</span>` : ""}</h3>${barras(r.porDia.map(d => ({ v: r2(d.com), t: dBR(d.data) })), (d, i, n) => r.porDia.length <= 10 || i % Math.ceil(r.porDia.length / 10) === 0 ? r.porDia[i].data.slice(8) : "")}</div>
+    <div class="pn cartao"><h3>${ic("scissors")} Comissão por corte e por barbeiro</h3>${grupos.length ? barrasGrupo(grupos.map(x => ({ n: x.n, v: x.v })), profs.map(p => ({ id: p.id, nome: p.nome }))) : `<p class="dica">Sem atendimentos no período.</p>`}</div>
+  </div>
+  <div class="pn cartao" style="margin-bottom:14px"><h3>${ic("table")} Por corte / serviço ${prof ? `<span class="d">${esc(nomeProf(prof))}</span>` : ""}</h3><table class="t"><thead><tr><th>Serviço</th><th class="n">Qtd.</th><th class="n">Valor</th><th class="n">Comissão</th><th class="n">Comissão média</th></tr></thead><tbody>
+    ${r.porServ.map(s => `<tr><td>${esc(s.nome)}</td><td class="n">${s.qtd}</td><td class="n">${reais(s.valor)}</td><td class="n ouro">${reais(s.com)}</td><td class="n sub">${reais(s.qtd ? s.com / s.qtd : 0)}</td></tr>`).join("") || vazio("Nada no período.", 5)}</tbody></table></div>
+  <div class="pn cartao"><h3>${ic("list")} Atendimentos <span class="d">${r.qtd} no filtro</span></h3><div class="tw" style="max-height:480px"><table class="t"><thead><tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Barbeiro</th><th>Itens</th><th class="n">Valor</th><th class="n">Comissão</th></tr></thead><tbody>
+    ${r.linhas.slice(0, 400).map(l => `<tr class="clic" data-a="ver-comanda" data-id="${l.id}"><td>${dC(l.data)}</td><td>${hhmm(l.hora)}</td><td>${esc(l.cliente)}</td><td>${esc(nomeProf(l.prof))}</td><td class="sub">${esc(l.itens)}${l.pacote ? ' <span class="tag verde">clube</span>' : ""}</td><td class="n">${reais(l.valor)}</td><td class="n ouro">${reais(l.com)}</td></tr>`).join("") || vazio("Nada no período.", 7)}
+    </tbody></table></div></div>`;
+};
+function cartoesEquipe(profs, r, sel) {
+  return `<div class="barbcards">${[{ id: "", nome: "Equipe toda" }, ...profs].map(p => { const x = p.id ? r.porProf.find(y => y.id === p.id) || { qtd: 0, valor: 0, com: 0 } : null;
+    return `<button class="bcard ${sel === p.id ? "on" : ""}" data-a="dProf" data-id="${p.id}">${p.id ? fotoProf(p) : `<span class="av">${ic("users")}</span>`}<span class="bi"><b>${esc(p.nome)}</b>
+      ${x ? `<span class="bn"><span><em>${x.qtd}</em>atend.</span><span><em>${reais(x.valor)}</em>faturado</span><span><em>${reais(x.com)}</em>comissão</span></span>` : `<small>Clique num barbeiro para ver só ele</small>`}</span></button>`; }).join("")}</div>`;
+}
+A.dProf = d => { S.filtro.dProf = d.id; desenhar(); };
+A.dRapido = d => { const [a, b] = periodoRapido(d.k); S.filtro.dDe = a; S.filtro.dAte = b; desenhar(); };
+A.dLimpa = () => { S.filtro.dHi = S.filtro.dHf = S.filtro.dCli = ""; desenhar(); };
 A.lancarCom = d => { const g = G(), [y, m] = d.m.split("-").map(Number);
   g.pagar.push({ id: uid("cp"), desc: `Comissão ${nomeProf(d.id)} · ${MESES[m - 1]}`, fornecedor: "", categoria: "Comissões", valor: +d.v, venc: dataISO(new Date(y, m, 5)), pago: null, conta: "banco", ref: `com:${d.id}:${d.m}` });
   Gestao.salvar(); desenhar(); aviso("Comissão lançada em Contas a pagar (vence dia 5)."); };
@@ -754,6 +861,7 @@ A.ficha = d => {
       <tr><td class="sub">WhatsApp</td><td>${esc(c.fone)}</td></tr><tr><td class="sub">Aniversário</td><td>${c.nasc ? dC(c.nasc) : "—"}</td></tr>
       <tr><td class="sub">Como conheceu</td><td>${esc(c.origem || "—")}</td></tr><tr><td class="sub">Aceita mensagens</td><td>${c.optin ? "Sim" : "Não"} · push no app: ${c.push ? "ativo" : "não"}</td></tr>
       <tr><td class="sub">Conta no site</td><td>${c.conta ? `Sim, desde ${dC(c.conta.criado)} · boas-vindas ${c.descCadastroUsado ? `usado em ${dC(c.descCadastroUsado)}` : "disponível"}` : "Não criou conta"}</td></tr>
+      <tr><td class="sub">Faltas</td><td>${Gestao.faltas(c) ? `${Gestao.faltas(c)} · ${c.faltas.map(f => dC(f.data)).join(", ")}` : "Nenhuma"}${c.bloqueado ? ` · <span class="tag verm">bloqueado no site desde ${dC(c.bloqueado.data)}</span>` : Gestao.sugerirBloqueio(c) ? ` · <span class="tag ouro">sugerido bloquear</span>` : ""}</td></tr>
       <tr><td class="sub">Fidelidade</td><td>${Gestao.temFidelidade(c) ? `${st.fidelidade}/${g.config.fidelidade.meta} visitas` : "Só com conta no site"}</td></tr>
       <tr><td class="sub">Pacotes</td><td>${pacs.map(p => `${esc(g.pacotes.find(k => k.id === p.pacote).nome)} (saldo ${p.saldo > 900 ? "∞" : p.saldo}, vence ${dC(p.venc)})`).join("<br>") || "—"}</td></tr>
       <tr><td class="sub">Próximos horários</td><td>${futuros.map(a => `${dC(a.data)} ${hhmm(a.inicio)} · ${esc(nomeProf(a.barbeiro))}`).join("<br>") || "—"}</td></tr>
@@ -762,6 +870,8 @@ A.ficha = d => {
     </tbody></table></div>
     <div class="tw" style="max-height:300px"><table class="t"><thead><tr><th>Data</th><th>Itens</th><th>Prof.</th><th class="n">Valor</th></tr></thead><tbody>${cs.slice(0, 40).map(x => `<tr class="clic" data-a="ver-comanda" data-id="${x.id}"><td>${dC(x.data)}</td><td class="sub">${esc(x.itens.map(i => i.nome).join(", "))}</td><td>${esc(nomeProf(x.profissional))}</td><td class="n">${reais(x.total)}</td></tr>`).join("") || vazio("Sem atendimentos ainda.", 4)}</tbody></table></div></div>`,
     botoes: [{ t: "WhatsApp", cls: "wa", a: () => open(waLink(c.fone, `Olá, ${c.nome.split(" ")[0]}!`), "_blank") }, { t: "Editar cadastro", a: () => A["cad-abrir"]({ c: "clientes", id: c.id }) },
+      c.bloqueado ? { t: "Desbloquear no site", a: () => { Gestao.desbloquear(c.id); aviso("Cliente desbloqueado: pode agendar pelo site de novo."); A.ficha({ id: c.id }); desenhar(); } }
+        : { t: "Bloquear no site", cls: "verm", a: () => { if (!confirm(`Bloquear ${c.nome} no agendamento online?`)) return; Gestao.bloquear(c.id, Gestao.faltas(c) ? `${Gestao.faltas(c)} faltas` : "Decisão do dono", S.user.nome); A.ficha({ id: c.id }); desenhar(); } },
       { t: "Agendar", a: () => { fechar(); A["novo-ag"](); setTimeout(() => { $("#cliBusca").value = `${c.nome} · ${c.fone}`; }, 30); } },
       { t: "Nova venda", cls: "ouro", a: () => abrirComanda(Gestao.novaComanda({ clienteId: c.id, clienteNome: c.nome })) }] });
 };

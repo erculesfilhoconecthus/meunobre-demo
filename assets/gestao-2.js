@@ -113,7 +113,7 @@ const REGRAS = [
   ["aniversario", "Feliz aniversário", "No dia do aniversário, com um presente.", null],
   ["boasvindas", "Boas-vindas", "No primeiro agendamento do cliente novo.", null],
 ];
-const NOME_REGRA = Object.fromEntries(REGRAS.map(r => [r[0], r[1]]));
+const NOME_REGRA = { ...Object.fromEntries(REGRAS.map(r => [r[0], r[1]])), espera: "Lista de espera" };
 TELAS.automacoes = () => {
   const g = G(), A_ = g.automacoes, fila = Gestao.filaAutomatica(), cupons = g.promocoes.filter(p => p.ativo && p.cupom);
   return `<div class="aviso az">${ic("bot")}<span>As regras rodam sozinhas todo dia e montam a <b>fila de hoje</b>. Push sai na hora e é grátis. WhatsApp sai com 1 clique por mensagem (ou 100% automático com a API oficial do WhatsApp Business, paga por conversa).</span></div>
@@ -128,7 +128,7 @@ TELAS.automacoes = () => {
     ${fila.some(f => g.automacoes[f.auto].canal === "push") ? `<button class="b" data-a="autoPushTodos" style="margin-bottom:10px">${ic("bell")}Enviar todos os push</button>` : ""}
     <div class="tw" style="max-height:560px"><table class="t"><tbody>${fila.map((f, i) => { const canal = g.automacoes[f.auto].canal;
       return `<tr><td><span class="tag ${f.auto === "aniversario" ? "verde" : f.auto === "falta" ? "verm" : "ouro"}">${NOME_REGRA[f.auto]}</span><div style="margin-top:4px"><b>${esc(f.c.nome)}</b></div><div class="dica">${esc(f.info || "")}</div></td>
-        <td class="sub" style="font-size:.76rem">${esc(f.msg)}</td><td class="n">${canal === "whatsapp" || !f.c.push ? `<a class="b p wa" target="_blank" href="${waLink(f.c.fone, f.msg)}" data-a="autoEnviar" data-i="${i}" data-c="whatsapp">WhatsApp</a>` : `<button class="b p ouro" data-a="autoEnviar" data-i="${i}" data-c="push">Push</button>`}
+        <td class="sub" style="font-size:.76rem">${esc(f.msg)}</td><td class="n">${canal === "whatsapp" || !f.c.push ? `<a class="b p wa" target="_blank" rel="noopener" href="${waLink(f.c.fone, f.msg)}" data-a="autoEnviar" data-i="${i}" data-c="whatsapp">WhatsApp</a>` : `<button class="b p ouro" data-a="autoEnviar" data-i="${i}" data-c="push">Push</button>`}
         <button class="b p" data-a="autoPular" data-i="${i}" title="Não enviar">${ic("x")}</button></td></tr>`; }).join("") || vazio("Nada para enviar hoje.", 3)}</tbody></table></div></div>
     <div class="pn cartao" style="margin-top:14px"><h3>${ic("history")} Últimos envios</h3><table class="t"><tbody>${g.envios.filter(e => e.status !== "pendente").slice(-8).reverse().map(e => `<tr><td>${dC(e.data)}</td><td>${esc((Gestao.cliente(e.clienteId) || {}).nome || "—")}</td><td><span class="tag">${esc(NOME_REGRA[(e.auto || "").split(":")[0]] || e.auto)}</span></td><td>${e.status === "pulado" ? '<span class="tag">pulado</span>' : `<span class="tag verde">${e.canal}</span>`}</td></tr>`).join("") || vazio("Nenhum envio ainda.", 4)}</tbody></table></div></div></div>`;
 };
@@ -186,6 +186,7 @@ const CAD = {
     colunas: st => [["Cliente", c => `<b>${esc(c.nome)}</b>${c.exemplo ? "" : ' <span class="tag ouro">novo</span>'}`], ["WhatsApp", c => esc(c.fone)], ["Conta", c => c.conta ? `<span class="tag verde">site</span>` : "—"],
       ["Segmento", c => `<span class="tag ${{ VIP: "ouro", Sumido: "verm", Ativo: "verde" }[st[c.id].segmento] || ""}">${st[c.id].segmento}</span>`], ["Visitas", c => st[c.id].visitas, "n"],
       ["Gasto total", c => reais(st[c.id].gasto), "n"], ["Última visita", c => st[c.id].ultima ? `${dC(st[c.id].ultima)} <span class="dica">(${st[c.id].dias}d)</span>` : "—"], ["Aniversário", c => c.nasc ? dC(c.nasc) : "—"],
+      ["Faltas", c => c.bloqueado ? `<span class="tag verm">bloqueado</span>` : Gestao.faltas(c) ? `<span class="tag ${Gestao.sugerirBloqueio(c) ? "ouro" : ""}">${Gestao.faltas(c)}${Gestao.sugerirBloqueio(c) ? " · sugerido bloquear" : ""}</span>` : "—"],
       ["Mensagens", c => SIM(c.optin)], ["Push", c => SIM(c.push)]],
     abrir: id => A.ficha({ id }), filtros: [["", "Todos"], ["VIP", "VIP"], ["Ativo", "Ativos"], ["Sumido", "Sumidos"], ["1ª visita", "1ª visita"]] },
   fornecedores: { nome: "fornecedor", lista: () => G().fornecedores,
@@ -195,16 +196,34 @@ const CAD = {
       ["Contas em aberto", f => reais(G().pagar.filter(p => p.fornecedor === f.id && !p.pago).reduce((t, p) => t + p.valor, 0)), "n"]],
     excluir: f => G().pagar.some(p => p.fornecedor === f.id) ? "Há contas ligadas a este fornecedor." : null },
   profissionais: { nome: "profissional", lista: () => G().profissionais,
-    campos: [{ k: "nome", l: "Nome (aparece no site)" }, { k: "papel", l: "Função", t: "select", op: ["Proprietário", "Barbeiro", "Barbeiro júnior", "Cabeleireiro", "Recepção"].map(x => [x, x]) },
-      { k: "especialidade", l: "Especialidade", w: "full" }, { k: "comissao", l: "Comissão (%) sobre serviços", t: "num" }, { k: "pin", l: "PIN do app do barbeiro", ph: "4 dígitos" }, { k: "fone", l: "WhatsApp", t: "tel" },
-      { k: "ativo", l: "Ativo (aparece no site e na agenda)", t: "check" }],
-    novo: () => ({ id: uid("b"), nome: "", papel: "Barbeiro", especialidade: "", comissao: G().config.comissaoPadrao, pin: "", fone: "", ativo: true }),
-    validar: v => !/^\d{4}$/.test(v.pin) ? "O PIN precisa ter 4 dígitos." : null,
+    // comissão, usuário e senha do app: só quem tem "Equipe, logins e senhas" (o dono) vê e muda
+    get campos() { return this._campos.filter(f => PODE("equipe") || !["comissao", "comissaoVenda", "h_ac", "login", "senha"].includes(f.k)); },
+    _campos: [{ k: "foto", l: "Foto (aparece no site quando o cliente escolhe o barbeiro)", t: "foto", dica: "Foto de rosto, de frente. O sistema recorta quadrada e deixa leve." },
+      { k: "nome", l: "Nome (aparece no site)" }, { k: "papel", l: "Função", t: "select", op: ["Barbeiro", "Proprietário", "Barbeiro júnior", "Cabeleireiro"].map(x => [x, x]) },
+      { k: "especialidade", l: "Especialidade (aparece no site)", w: "full", ph: "Ex.: degradê e barba" },
+      { k: "comissao", l: "Comissão sobre serviços (%)", t: "num" }, { k: "comissaoVenda", l: "Comissão sobre vendas (%)", t: "num", dica: "Produtos e pacotes que ele vender." },
+      { k: "fone", l: "WhatsApp", t: "tel" }, { k: "ativo", l: "Ativo (aparece no site e na agenda)", t: "check" },
+      { k: "h_ac", l: "Acesso ao app do barbeiro", t: "h4" },
+      { k: "login", l: "Usuário", ph: "ex.: eliezer", dica: "Ele entra em painel.html com usuário e senha." }, { k: "senha", l: "Senha", t: "password", ph: "mínimo 4 caracteres", dica: "Em branco: mantém a senha atual." }],
+    novo: () => ({ id: uid("b"), nome: "", papel: "Barbeiro", especialidade: "", comissao: G().config.comissaoPadrao, comissaoVenda: G().config.comissaoVendaPadrao ?? 10, foto: "", fone: "", ativo: true }),
+    form: o => { const u = Gestao.usuarioDoProf(o.id); return { ...o, login: u ? u.login : "", senha: "" }; },
+    validar: (v, o) => { if (v.comissao < 0 || v.comissao > 100 || v.comissaoVenda < 0 || v.comissaoVenda > 100) return "Comissão entre 0 e 100%.";
+      const u = Gestao.usuarioDoProf(o.id);
+      if (v.login || v.senha) { const login = (v.login || "").trim().toLowerCase();
+        if (!/^[a-z0-9._-]{3,}$/.test(login)) return "Usuário do app: pelo menos 3 letras ou números, sem espaço.";
+        if (G().usuarios.some(x => x.login === login && x !== u)) return "Esse usuário já existe. Escolha outro.";
+        if (!u && !v.senha) return "Defina a senha do app do barbeiro.";
+        if (v.senha && v.senha.length < 4) return "A senha precisa ter pelo menos 4 caracteres."; } },
+    salvar: (o, v, novo) => { const { login, senha, ...dados } = v; delete dados.h_ac; if (!PODE("equipe")) { delete dados.comissao; delete dados.comissaoVenda; } Object.assign(o, dados); if (novo) G().profissionais.push(o);
+      const u = Gestao.usuarioDoProf(o.id);
+      if ((login || senha) && PODE("equipe")) Gestao.definirAcesso(u || { id: uid("u"), perfil: "Barbeiro" }, { nome: o.nome, login: login || u.login, senha, perfil: "Barbeiro", prof: o.id, ativo: o.ativo });
+      else if (u) { u.nome = o.nome; if (PODE("equipe")) u.ativo = o.ativo; else if (!o.ativo) u.ativo = false; } },
     colunas: () => { const de = somaDias(hojeISO(), -30), cs = G().comandas.filter(c => c.status === "fechada" && c.data > de);
-      return [["Profissional", p => `<span style="display:flex;gap:8px;align-items:center"><span class="av" style="width:30px;height:30px;font-size:.72rem">${iniciais(p.nome)}</span><b>${esc(p.nome)}</b></span>`], ["Função", p => esc(p.papel)], ["Especialidade", p => `<span class="sub">${esc(p.especialidade)}</span>`],
-        ["Comissão", p => p.comissao + "%", "n"], ["Atend. 30 dias", p => cs.filter(c => c.profissional === p.id).length, "n"], ["Faturou 30 dias", p => reais(cs.filter(c => c.profissional === p.id).reduce((t, c) => t + c.total, 0)), "n"],
+      return [["Profissional", p => `<span style="display:flex;gap:8px;align-items:center">${fotoProf(p, "av mini")}<b>${esc(p.nome)}</b></span>`], ["Função", p => esc(p.papel)],
+        ["Comissão serviços", p => (p.comissao || 0) + "%", "n"], ["Comissão vendas", p => (p.comissaoVenda || 0) + "%", "n"], ["Atend. 30 dias", p => cs.filter(c => c.profissional === p.id).length, "n"], ["Faturou 30 dias", p => reais(cs.filter(c => c.profissional === p.id).reduce((t, c) => t + c.total, 0)), "n"],
+        ["Login do app", p => { const u = Gestao.usuarioDoProf(p.id); return u ? `<span class="tag ${u.ativo ? "verde" : ""}">${esc(u.login)}</span>` : `<span class="tag verm">sem acesso</span>`; }],
         ["Avaliação", p => { const l = G().avaliacoes.filter(a => a.profissional === p.id); return l.length ? (l.reduce((t, a) => t + a.nota, 0) / l.length).toFixed(1).replace(".", ",") + " ★" : "—"; }, "n"], ["Ativo", p => SIM(p.ativo)]]; },
-    depois: () => { CONFIG.barbeiros = G().profissionais.filter(p => p.ativo).map(p => ({ id: p.id, nome: p.nome, papel: p.papel, pin: p.pin })); },
+    depois: () => { CONFIG.barbeiros = G().profissionais.filter(p => p.ativo).map(p => ({ id: p.id, nome: p.nome, papel: p.papel, especialidade: p.especialidade, foto: p.foto || "" })); },
     excluir: p => G().comandas.some(c => c.profissional === p.id) ? "Este profissional tem histórico. Desmarque “Ativo” em vez de excluir." : null },
   servicos: { nome: "serviço", lista: () => Object.values(SERV_POR_ID),
     campos: [{ k: "nome", l: "Nome", w: "full" }, { k: "cat", l: "Categoria", lista: "catServ" }, { k: "preco", l: "Preço (R$)", t: "money" }, { k: "dur", l: "Duração (min)", t: "num" },
@@ -238,16 +257,17 @@ const CAD = {
       return [["Promoção", p => `<b>${esc(p.nome)}</b>${p.auto ? ` <span class="tag az">usada em ${esc(NOME_REGRA[p.auto])}</span>` : ""}`], ["Cupom", p => p.cupom ? `<span class="tag ouro">${esc(p.cupom)}</span>` : "—"], ["Desconto", p => p.tipo === "%" ? p.valor + "%" : reais(p.valor), "n"],
         ["Validade", p => p.validade ? dBR(p.validade) : "sem prazo"], ["No site", p => SIM(p.site)], ["Usos", p => usos[p.cupom] || 0, "n"], ["Ativa", p => SIM(p.ativo)]]; } },
   pacotes: { nome: "pacote", lista: () => G().pacotes,
-    campos: [{ k: "nome", l: "Nome", w: "full" }, { k: "tipo", l: "Tipo", t: "select", op: [["pacote", "Pacote (X sessões)"], ["assinatura", "Assinatura mensal (clube)"]] }, { k: "preco", l: "Preço (R$)", t: "money" },
-      { k: "qtd", l: "Sessões (pacote)", t: "num" }, { k: "validade", l: "Validade (dias)", t: "num" }, { k: "servicos", l: "Serviços incluídos", t: "servs" },
-      { k: "beneficios", l: "Benefícios (um por linha, aparecem no site)", t: "area", w: "full", rows: 4 }, { k: "site", l: "Mostrar no site (seção Clube)", t: "check" }, { k: "destaque", l: "Destacar como “mais escolhido”", t: "check" },
-      { k: "proposta", l: "Marcar como proposta (ainda não lançado)", t: "check" }, { k: "ativo", l: "Ativo", t: "check" }],
-    novo: () => ({ id: uid("pk"), nome: "", tipo: "pacote", preco: 0, qtd: 4, validade: 60, servicos: "", beneficios: "", site: false, destaque: false, proposta: false, ativo: true }),
-    topo: () => { const g = G(), v = g.pacotesVendidos;
-      return v.length ? `<div class="pn cartao" style="margin-bottom:14px"><h3>${ic("users")} Pacotes e planos ativos de clientes</h3><table class="t"><thead><tr><th>Cliente</th><th>Pacote</th><th>Comprado</th><th>Saldo</th><th>Vence</th></tr></thead><tbody>
-        ${v.map(p => `<tr><td>${esc((Gestao.cliente(p.clienteId) || {}).nome || "—")}</td><td>${esc((g.pacotes.find(k => k.id === p.pacote) || {}).nome)}</td><td>${dC(p.data)}</td><td>${p.saldo > 900 ? "ilimitado" : p.saldo + " sessão(ões)"}</td><td>${dBR(p.venc)}</td></tr>`).join("")}</tbody></table></div>` : ""; },
-    colunas: () => [["Pacote / plano", p => `<b>${esc(p.nome)}</b>${p.proposta ? ' <span class="tag">proposta</span>' : ""}`], ["Tipo", p => p.tipo === "assinatura" ? `<span class="tag ouro">assinatura mensal</span>` : `<span class="tag">${p.qtd} sessões</span>`],
-      ["Preço", p => reais(p.preco), "n"], ["Serviços", p => `<span class="sub">${esc(servNomes(p.servicos.split(",").filter(Boolean)))}</span>`], ["No site", p => SIM(p.site)], ["Vendidos", p => G().pacotesVendidos.filter(x => x.pacote === p.id).length, "n"], ["Ativo", p => SIM(p.ativo)]] },
+    // Assinaturas desativadas a pedido do dono (08/12): novos cadastros são só pacote de sessões.
+    campos: [{ k: "nome", l: "Nome", w: "full" }, { k: "preco", l: "Preço do pacote (R$)", t: "money" },
+      { k: "qtd", l: "Sessões (cortes) no pacote", t: "num" }, { k: "validade", l: "Validade (dias para usar)", t: "num" }, { k: "servicos", l: "Serviços que o cliente pode usar no pacote", t: "servs" },
+      { k: "beneficios", l: "Benefícios (um por linha, aparecem no site)", t: "area", w: "full", rows: 4 }, { k: "site", l: "Mostrar no site (seção Clube Nobre)", t: "check" }, { k: "destaque", l: "Destacar no site", t: "check" },
+      { k: "ativo", l: "Ativo (pode ser vendido)", t: "check" }],
+    novo: () => ({ id: uid("pk"), nome: "", tipo: "pacote", preco: 0, qtd: 4, validade: 60, servicos: "corte-social", beneficios: "", site: false, destaque: false, proposta: false, ativo: true }),
+    validar: (v, o) => { if (o.tipo === "assinatura" && v.ativo) return "Assinaturas estão desativadas. Cadastre um pacote de sessões."; if (!v.qtd || v.qtd < 1) return "Informe quantas sessões o pacote tem."; },
+    topo: () => painelPacotes(),
+    colunas: () => [["Pacote", p => `<b>${esc(p.nome)}</b>${p.tipo === "assinatura" ? ' <span class="tag verm">assinatura desativada</span>' : ""}`], ["Sessões", p => p.tipo === "assinatura" ? "—" : `<span class="tag">${p.qtd} sessões</span>`],
+      ["Preço", p => reais(p.preco), "n"], ["Avulso sairia", p => { const av = avulsoPacote(p); return av ? `${reais(av)} <span class="pos">(−${reais(av - p.preco)})</span>` : "—"; }, "n"],
+      ["Serviços", p => `<span class="sub">${esc(servNomes(p.servicos.split(",").filter(Boolean)))}</span>`], ["No site", p => SIM(p.site)], ["Vendidos", p => G().pacotesVendidos.filter(x => x.pacote === p.id).length, "n"], ["Ativo", p => SIM(p.ativo)]] },
 };
 function telaCadastro(chave) {
   const C = CAD[chave], st = chave === "clientes" ? Gestao.stats() : null, cols = C.colunas(st), seg = S.filtro["seg_" + chave] || "";
@@ -271,12 +291,12 @@ A["cad-abrir"] = d => { const C = CAD[d.c], o = C.lista().find(x => x.id === d.i
 A["cad-novo"] = d => formCadastro(d.c, CAD[d.c].novo(), true);
 function formCadastro(chave, o, novo) {
   const C = CAD[chave];
-  modal({ titulo: `${novo ? "Novo" : "Editar"} ${C.nome}`, larga: chave === "pacotes", html: campos(C.campos, o) + (C.extraForm ? C.extraForm() : ""),
+  modal({ titulo: `${novo ? "Novo" : "Editar"} ${C.nome}`, larga: chave === "pacotes" || chave === "profissionais", html: campos(C.campos, C.form ? C.form(o) : o) + (C.extraForm ? C.extraForm() : ""),
     botoes: [!novo && { t: "Excluir", cls: "verm", a: () => { const erro = C.excluir ? C.excluir(o) : null; if (erro) return aviso(erro); if (!confirm(`Excluir ${C.nome}?`)) return;
         if (C.remover) C.remover(o); else { const l = C.lista(); l.splice(l.indexOf(o), 1); } Gestao.salvar(); if (C.depois) C.depois(); fechar(); desenhar(); } },
-      { t: "Salvar", cls: "ouro", a: () => { const v = lerCampos(C.campos); if (!v[C.campos[0].k]) return aviso("Preencha o nome.");
+      { t: "Salvar", cls: "ouro", a: () => { const v = lerCampos(C.campos); if (!v[(C.campos.find(f => f.k === "nome") || C.campos[0]).k]) return aviso("Preencha o nome.");
         const erro = C.validar ? C.validar(v, o) : null; if (erro) return aviso(erro);
-        if (C.salvar) C.salvar(o, v); else { Object.assign(o, v); if (novo) C.lista().push(o); }
+        if (C.salvar) C.salvar(o, v, novo); else { Object.assign(o, v); if (novo) C.lista().push(o); }
         Gestao.salvar(); if (C.depois) C.depois(); fechar(); desenhar(); aviso(`${C.nome[0].toUpperCase() + C.nome.slice(1)} salvo ✔`); } }].filter(Boolean) });
 }
 A.entradaEstoque = () => { const g = G(), fs = [{ k: "prod", l: "Produto", t: "select", op: () => g.produtos.map(p => [p.id, `${p.nome} (${p.estoque} un.)`]), w: "full" }, { k: "qtd", l: "Quantidade", t: "num", pad: 6 }, { k: "custo", l: "Custo unitário (R$)", t: "money" },
@@ -289,6 +309,90 @@ A.exportar = () => { const st = Gestao.stats(), linhas = [["Nome", "WhatsApp", "
     ...G().clientes.map(c => [c.nome, c.fone, c.nasc, st[c.id].segmento, st[c.id].visitas, st[c.id].gasto.toFixed(2).replace(".", ","), st[c.id].ultima || "", c.optin ? "sim" : "não"])];
   baixar("clientes-meu-nobre.csv", "﻿" + linhas.map(l => l.map(x => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n"), "text/csv"); };
 function baixar(nome, txt, tipo) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+
+/* ================================================================= CLUBE NOBRE: controle de uso dos pacotes */
+function avulsoPacote(p) { const ids = (p.servicos || "").split(",").filter(id => SERV_POR_ID[id]); if (!ids.length || p.tipo !== "pacote") return 0;
+  return Math.min(...ids.map(id => SERV_POR_ID[id].preco)) * p.qtd; }
+function painelPacotes() {
+  const g = G(), f = S.filtro.pacF || "ativos", lista = Gestao.pacotesVendidos(f), todos = Gestao.pacotesVendidos("todos"), mes = hojeISO().slice(0, 7);
+  const ativos = todos.filter(x => x.situacao === "Ativo"), vence7 = ativos.filter(x => x.venc <= somaDias(hojeISO(), 7));
+  const usosMes = todos.reduce((t, x) => t + (x.usos || []).filter(u => u.data.slice(0, 7) === mes).length, 0);
+  return `<div class="kpis">${kpi("Pacotes ativos", ativos.length, `${ativos.reduce((t, x) => t + x.saldo, 0)} sessões a usar`)}${kpi("Vendidos no mês", todos.filter(x => x.data.slice(0, 7) === mes).length, reais(todos.filter(x => x.data.slice(0, 7) === mes).reduce((t, x) => t + (x.valor || x.pk.preco || 0), 0)))}
+    ${kpi("Usos no mês", usosMes, "cortes feitos pelo pacote")}${kpi("Vencem em 7 dias", vence7.length, vence7.length ? "avise o cliente" : "nenhum", vence7.length ? "alerta" : "")}</div>
+  <div class="pn cartao" style="margin-bottom:14px"><h3>${ic("ticket")} Controle de uso dos pacotes <span class="d">saldo, quem atendeu e quando</span></h3>
+    <div class="ferr"><div class="abas">${[["ativos", "Ativos"], ["encerrados", "Usados ou vencidos"], ["todos", "Todos"]].map(([k, t]) => `<button class="${f === k ? "on" : ""}" data-a="pacF" data-v="${k}">${t}</button>`).join("")}</div>
+      <input placeholder="Buscar cliente…" data-filtra="tb_pacv" style="width:200px"><span class="sp"></span><button class="b ouro" data-a="pacVender">${ic("plus")}Vender pacote</button></div>
+    <div class="tw"><table class="t" id="tb_pacv"><thead><tr><th>Cliente</th><th>Pacote</th><th>Comprado</th><th>Vendido por</th><th>Uso</th><th class="n">Saldo</th><th>Vence</th><th>Situação</th><th></th></tr></thead><tbody>
+    ${lista.map(x => { const tot = x.total || x.pk.qtd || (x.usados + x.saldo), pct = tot ? Math.round(x.usados / tot * 100) : 0;
+      return `<tr><td><b>${esc(x.cli.nome)}</b><div class="dica">${esc(x.cli.fone || "")}</div></td><td>${esc(x.pk.nome || "—")}</td><td>${dC(x.data)}</td><td>${esc(x.vendedor ? nomeProf(x.vendedor) : "—")}</td>
+        <td><div class="uso"><i style="width:${pct}%"></i></div><span class="dica">${x.usados} de ${tot} usados</span></td><td class="n"><b class="${x.saldo ? "ouro" : ""}">${x.saldo > 900 ? "∞" : x.saldo}</b></td>
+        <td>${dBR(x.venc)}</td><td><span class="tag ${x.situacao === "Ativo" ? "verde" : x.situacao === "Vencido" ? "verm" : ""}">${x.situacao}</span></td>
+        <td class="n"><button class="b p" data-a="pacHist" data-id="${x.id}">${ic("history")}Histórico</button>${x.situacao === "Ativo" ? ` <button class="b p verde" data-a="pacUsar" data-id="${x.id}">Registrar uso</button>` : ""}
+          ${x.situacao === "Ativo" && x.venc <= somaDias(hojeISO(), 7) ? ` <a class="b p wa" target="_blank" href="${waLink(x.cli.fone, `Oi, ${(x.cli.nome || "").split(" ")[0]}! Seu ${x.pk.nome} na Meu Nobre ainda tem ${x.saldo} corte(s) e vence em ${dC(x.venc)}. Bora agendar? ${Gestao.siteUrl()}`)}">Avisar</a>` : ""}</td></tr>`; }).join("") || vazio("Nenhum pacote aqui.", 9)}
+    </tbody></table></div></div>
+  <h3 style="font-size:.92rem;margin:4px 0 10px">Pacotes à venda</h3>`;
+}
+A.pacF = d => { S.filtro.pacF = d.v; desenhar(); };
+A.pacHist = d => { const x = Gestao.pacotesVendidos("todos").find(y => y.id === d.id); if (!x) return;
+  modal({ titulo: `${esc(x.pk.nome)} · ${esc(x.cli.nome)}`, html: `<div class="kpis">${kpi("Comprado", dC(x.data), x.vendedor ? "por " + esc(nomeProf(x.vendedor)) : "")}${kpi("Usados", x.usados)}${kpi("Saldo", x.saldo > 900 ? "∞" : x.saldo)}${kpi("Vence", dC(x.venc), x.situacao)}</div>
+    <table class="t"><thead><tr><th>#</th><th>Data</th><th>Hora</th><th>Serviço</th><th>Barbeiro</th><th></th></tr></thead><tbody>
+    ${(x.usos || []).map((u, i) => `<tr><td>${i + 1}</td><td>${dBR(u.data)}</td><td>${hhmm(u.hora || 0)}</td><td>${esc(u.servico)}</td><td>${esc(nomeProf(u.prof))}</td><td class="n">${u.comanda ? `<button class="b p" data-a="ver-comanda" data-id="${u.comanda}">Comanda</button>` : ""}</td></tr>`).join("") || vazio("Ainda não usou.", 6)}</tbody></table>`,
+    botoes: [x.situacao === "Ativo" && { t: "Registrar uso", cls: "verde", a: () => A.pacUsar({ id: x.id }) }, { t: "Fechar", cls: "ouro", a: fechar }].filter(Boolean) }); };
+// registrar uso = abre uma comanda já com o corte do pacote (R$ 0 para o cliente; comissão do barbeiro pelo valor da sessão)
+A.pacUsar = d => { const g = G(), pv = g.pacotesVendidos.find(y => y.id === d.id), pk = pv && g.pacotes.find(k => k.id === pv.pacote), cli = pv && Gestao.cliente(pv.clienteId); if (!pv || !pk) return;
+  const sid = pk.servicos.split(",").filter(Boolean)[0], s = SERV_POR_ID[sid] || { id: sid, nome: "Corte" };
+  const c = Gestao.novaComanda({ clienteId: pv.clienteId, clienteNome: cli ? cli.nome : "Cliente" });
+  c.itens.push({ tipo: "pac", id: s.id, nome: s.nome + " (pacote)", qtd: 1, preco: 0, custo: 0, ref: pv.id, valorRef: r2(pk.preco / pk.qtd) });
+  abrirComanda(c); aviso("Escolha o barbeiro que atendeu e feche a comanda: o saldo baixa sozinho."); };
+A.pacVender = () => { const g = G(), pks = g.pacotes.filter(p => p.ativo && p.tipo === "pacote"); if (!pks.length) return aviso("Cadastre um pacote ativo primeiro.");
+  modal({ titulo: "Vender pacote", html: `<div class="form">${seletorCliente()}</div><div class="form" style="margin-top:10px">${campo({ k: "pk", l: "Pacote", t: "select", op: pks.map(p => [p.id, `${p.nome} · ${reais(p.preco)}`]) })}</div>
+    <p class="dica" style="margin-top:8px">Abre a comanda com o pacote. Escolha quem vendeu (ganha a comissão de venda) e a forma de pagamento.</p>`,
+    botoes: [{ t: "Abrir comanda", cls: "ouro", a: () => { const cli = lerCliente(); if (cli === false) return; if (!cli) return aviso("Escolha ou cadastre o cliente.");
+      const pk = g.pacotes.find(p => p.id === lerCampos([{ k: "pk" }]).pk), c = Gestao.novaComanda({ clienteId: cli.id, clienteNome: cli.nome });
+      c.itens.push({ tipo: "venda-pac", id: pk.id, nome: pk.nome, qtd: 1, preco: pk.preco, custo: 0 }); abrirComanda(c); } }] }); };
+
+/* ================================================================= EQUIPE E SENHAS (dono cria usuários e troca senhas) */
+const PERFIS_DONO = ["Barbeiro", "Recepção", "Gerente"];
+TELAS.equipe = () => {
+  const g = G(), admin = S.user.perfil === "Administrador";
+  const lista = g.usuarios.filter(u => admin || u.perfil !== "Administrador");
+  return `<div class="aviso">${ic("key-round")}<span><b>Barbeiros</b> entram no <a href="painel.html" target="_blank" style="color:var(--ouro2)">app do barbeiro</a> e veem só a própria agenda, previsto, comissão e relatório. <b>Recepção</b> e <b>Gerente</b> entram aqui no sistema.
+    Aqui você cria os acessos, troca as senhas e bloqueia quem saiu. Cada pessoa pode trocar a própria senha depois de entrar.</span></div>
+  <div class="ferr"><span class="sp"></span><button class="b" data-a="minhaSenha">${ic("lock")}Trocar minha senha</button><button class="b ouro" data-a="acNovo">${ic("user-plus")}Novo acesso</button></div>
+  <div class="cartao tw"><table class="t"><thead><tr><th>Pessoa</th><th>Usuário</th><th>Perfil</th><th>Entra em</th><th>Senha trocada</th><th>Ativo</th><th></th></tr></thead><tbody>
+  ${lista.map(u => { const p = u.prof ? Gestao.prof(u.prof) : null, pode = admin || u.perfil !== "Dono" || u.id === S.user.id;
+    return `<tr><td><span style="display:flex;gap:8px;align-items:center">${p ? fotoProf(p, "av mini") : `<span class="av mini">${iniciais(u.nome)}</span>`}<b>${esc(u.nome)}</b></span></td><td>${esc(u.login)}</td>
+      <td><span class="tag ${u.perfil === "Administrador" ? "verm" : u.perfil === "Dono" ? "ouro" : u.perfil === "Barbeiro" ? "az" : ""}">${esc(u.perfil)}</span></td>
+      <td class="sub">${u.perfil === "Barbeiro" ? "App do barbeiro" : "Sistema da barbearia"}</td><td class="sub">${u.trocadaEm ? dC(u.trocadaEm) : "—"}</td><td>${SIM(u.ativo)}</td>
+      <td class="n">${pode ? `<button class="b p" data-a="acSenha" data-id="${u.id}">${ic("key-round")}Nova senha</button> <button class="b p" data-a="acEditar" data-id="${u.id}">${ic("pencil")}</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
+};
+function formAcesso(u, novo) {
+  const g = G(), admin = S.user.perfil === "Administrador", perfis = admin ? [...Object.keys(PERFIS), "Personalizado"] : u.perfil === "Dono" ? ["Dono"] : PERFIS_DONO;
+  const livres = g.profissionais.filter(p => !Gestao.usuarioDoProf(p.id) || p.id === u.prof);
+  const fs = [{ k: "nome", l: "Nome" }, { k: "login", l: "Usuário (login)", ph: "ex.: vinicius" }, { k: "senha", l: "Senha", t: "password", ph: novo ? "mínimo 4 caracteres" : "em branco: mantém" },
+    { k: "perfil", l: "Perfil", t: "select", op: perfis.map(x => [x, x]) },
+    { k: "prof", l: "Profissional (só para perfil Barbeiro)", t: "select", op: [["", "—"], ...livres.map(p => [p.id, p.nome])] },
+    ...(admin ? [{ k: "permissoes", l: "Pode acessar (vale no perfil Personalizado)", t: "perms" }] : []), { k: "ativo", l: "Ativo (pode entrar)", t: "check" }];
+  const unico = p => u.perfil === p && g.usuarios.filter(x => x.perfil === p && x.ativo).length < 2;
+  modal({ titulo: novo ? "Novo acesso" : `Acesso de ${esc(u.nome)}`, html: campos(fs, { ...u, senha: "" }) + `<p class="dica" style="margin-top:10px">Barbeiro: escolha o profissional. Ele vê só a agenda e os números dele.</p>`, botoes: [
+    !novo && u.id !== S.user.id && { t: "Excluir", cls: "verm", a: () => { if (unico("Administrador") || unico("Dono")) return aviso("Precisa existir ao menos um Dono e um Administrador.");
+      if (!confirm(`Excluir o acesso de ${u.nome}?`)) return; g.usuarios = g.usuarios.filter(x => x !== u); Gestao.salvar(); fechar(); desenhar(); } },
+    { t: "Salvar", cls: "ouro", a: () => { const v = lerCampos(fs);
+      if (v.perfil === "Barbeiro" && !v.prof) return aviso("Escolha o profissional deste barbeiro.");
+      if (!novo && (unico("Administrador") || unico("Dono")) && (v.perfil !== u.perfil || !v.ativo)) return aviso("Este é o único acesso desse perfil: mantenha o perfil e ativo.");
+      const p = v.prof ? Gestao.prof(v.prof) : null;
+      const erro = Gestao.definirAcesso(u, { ...v, nome: v.nome || (p && p.nome), prof: v.perfil === "Barbeiro" ? v.prof : undefined }); if (erro) return aviso(erro);
+      if (v.perfil !== "Barbeiro") delete u.prof; fechar(); desenhar(); aviso("Acesso salvo ✔"); } }].filter(Boolean) });
+}
+A.acNovo = () => formAcesso({ id: uid("u"), nome: "", login: "", senha: "", perfil: "Barbeiro", permissoes: [], ativo: true }, true);
+A.acEditar = d => formAcesso(G().usuarios.find(u => u.id === d.id));
+A.acSenha = d => { const u = G().usuarios.find(x => x.id === d.id), fs = [{ k: "senha", l: `Nova senha de ${u.nome}`, t: "password", ph: "mínimo 4 caracteres" }, { k: "senha2", l: "Repita a senha", t: "password" }];
+  modal({ titulo: "Definir nova senha", html: campos(fs) + `<p class="dica" style="margin-top:8px">Passe a senha para a pessoa pessoalmente ou pelo WhatsApp dela. Ela pode trocar depois de entrar.</p>`,
+    botoes: [{ t: "Salvar senha", cls: "ouro", a: () => { const v = lerCampos(fs); if (!v.senha || v.senha.length < 4) return aviso("Informe a nova senha (mínimo 4 caracteres)."); if (v.senha !== v.senha2) return aviso("As senhas não conferem.");
+      const erro = Gestao.definirAcesso(u, { ...u, senha: v.senha, prof: u.prof }); if (erro) return aviso(erro); fechar(); desenhar(); aviso(`Senha de ${esc(u.nome)} trocada ✔`); } }] }); };
+A.minhaSenha = () => { const fs = [{ k: "atual", l: "Senha atual", t: "password" }, { k: "nova", l: "Nova senha", t: "password" }, { k: "nova2", l: "Repita a nova senha", t: "password" }];
+  modal({ titulo: "Trocar minha senha", html: campos(fs), botoes: [{ t: "Trocar", cls: "ouro", a: () => { const v = lerCampos(fs); if (v.nova !== v.nova2) return aviso("As senhas novas não conferem.");
+    const erro = Gestao.trocarSenha(S.user.id, v.atual, v.nova); if (erro) return aviso(erro); fechar(); aviso("Senha trocada ✔"); } }] }); };
 
 /* ================================================================= MEU NEGÓCIO */
 TELAS.apresentacao = () => {
@@ -321,7 +425,7 @@ A.galTira = d => { const g = G(), f = g.negocio.galeria.splice(+d.i, 1)[0]; cons
 
 TELAS.usuarios = () => {
   const g = G();
-  return `<div class="aviso">${ic("shield-check")}<span>Cada pessoa entra com o próprio usuário. O perfil define o que ela vê: o <b>Dono</b> vê operação, financeiro, marketing e cadastros; a recepção não vê o financeiro. <b>Meu negócio</b> (site, usuários, configurações e backup) é só do <b>Administrador</b> do sistema. Os barbeiros usam o app do barbeiro com PIN.</span></div>
+  return `<div class="aviso">${ic("shield-check")}<span>Cada pessoa entra com o próprio usuário. O perfil define o que ela vê: o <b>Dono</b> vê operação, financeiro, marketing e cadastros, e cria acessos e troca senhas em Cadastros → Equipe e senhas; a recepção não vê o financeiro. <b>Meu negócio</b> (site, configurações e backup) é só do <b>Administrador</b> do sistema. Os barbeiros entram no app do barbeiro com usuário e senha.</span></div>
   <div class="ferr"><span class="sp"></span><button class="b ouro" data-a="usuNovo">${ic("user-plus")}Novo usuário</button></div>
   <div class="cartao tw"><table class="t"><thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Pode acessar</th><th>Ativo</th></tr></thead><tbody>
   ${g.usuarios.map(u => `<tr class="clic" data-a="usuEditar" data-id="${u.id}"><td><b>${esc(u.nome)}</b></td><td>${esc(u.login)}</td><td><span class="tag ${u.perfil === "Administrador" ? "verm" : u.perfil === "Dono" ? "ouro" : ""}">${esc(u.perfil)}</span></td>
@@ -343,14 +447,15 @@ function formUsuario(u, novo) {
       if (v.senha) { v.senhaH = Gestao.hashSenha(v.senha); } delete v.senha;
       Object.assign(u, v); if (v.senhaH) u.senha = ""; if (novo) G().usuarios.push(u); Gestao.salvar(); fechar(); desenhar(); aviso("Usuário salvo ✔"); } }].filter(Boolean) });
 }
-A.usuNovo = () => formUsuario({ id: uid("u"), nome: "", login: "", senha: "", perfil: "Recepção", permissoes: PERFIS["Recepção"], ativo: true }, true);
-A.usuEditar = d => formUsuario(G().usuarios.find(u => u.id === d.id));
+// a tela do administrador usa o mesmo formulário da Equipe (com todos os perfis liberados)
+A.usuNovo = () => formAcesso({ id: uid("u"), nome: "", login: "", senha: "", perfil: "Recepção", permissoes: PERFIS["Recepção"], ativo: true }, true);
+A.usuEditar = d => formAcesso(G().usuarios.find(u => u.id === d.id));
 
 TELAS.configuracoes = () => {
   const g = G(), c = g.config;
   const fs = [{ k: "h1", l: "Agenda online", t: "h4" }, { k: "antecedencia", l: "Antecedência mínima para agendar (min)", t: "num" }, { k: "passo", l: "Intervalo entre horários (min)", t: "select", op: [[10, "10"], [15, "15"], [20, "20"], [30, "30"]] },
     { k: "diasAFrente", l: "Quantos dias o cliente vê na agenda", t: "num" }, { k: "tolerancia", l: "Tolerância de atraso (min)", t: "num", dica: "Depois disso o atendimento aparece como Atrasado." },
-    { k: "h2", l: "Comissão e fidelidade", t: "h4" }, { k: "comissaoPadrao", l: "Comissão padrão de novos profissionais (%)", t: "num" }, { k: "fidAtivo", l: "Cartão fidelidade ativo", t: "check" },
+    { k: "h2", l: "Comissão e fidelidade", t: "h4" }, { k: "comissaoPadrao", l: "Comissão padrão sobre serviços (%)", t: "num" }, { k: "comissaoVendaPadrao", l: "Comissão padrão sobre vendas (%)", t: "num" }, { k: "fidAtivo", l: "Cartão fidelidade ativo", t: "check" },
     { k: "fidMeta", l: "Visitas para ganhar o prêmio", t: "num" }, { k: "fidPremio", l: "Prêmio" },
     { k: "h5", l: "Área do cliente", t: "h4" }, { k: "contaFid", l: "Cartão fidelidade só para quem cria conta no site", t: "check", w: "full" },
     { k: "contaDesc", l: "Desconto de boas-vindas ao criar conta (%)", t: "num", dica: "Vale uma vez, no próximo atendimento. 0 = sem desconto." },
@@ -360,8 +465,10 @@ TELAS.configuracoes = () => {
   const val = { ...c, fidAtivo: c.fidelidade.ativo, fidMeta: c.fidelidade.meta, fidPremio: c.fidelidade.premio, contaFid: cc.fidSoCadastrados, contaDesc: cc.descontoCadastro || 0, supNome: sp.nome, supWhats: sp.whatsapp };
   return `<div class="g2"><div class="pn cartao">${campos(fs, val)}
       <h3 style="margin-top:20px">${ic("credit-card")} Formas de pagamento e maquininha</h3>
+      <div class="aviso" style="margin:6px 0 10px">${ic("lock")}<span><b>Taxas fixas</b> da maquininha: ${esc(TAXAS_MAQUININHA.fonte)}. Débito ${String(TAXAS_MAQUININHA.debito).replace(".", ",")}% · crédito à vista ${String(TAXAS_MAQUININHA.credito).replace(".", ",")}% · crédito em 12x ${String(TAXAS_MAQUININHA.credito12).replace(".", ",")}%.
+        Elas saem do valor que cai na conta (Contas a receber) e aparecem no Resultado do mês. ${S.taxasEdit ? "" : `<button class="b p" data-a="taxasEditar">Mudar taxas</button>`}</span></div>
       <table class="t"><thead><tr><th>Forma</th><th class="n">Taxa %</th><th class="n">Cai em (dias)</th><th>Entra na conta</th></tr></thead><tbody>
-      ${c.formas.map((f, i) => `<tr><td>${esc(f.nome)}</td><td class="n"><input type="number" step="0.01" value="${f.taxa}" id="fx${i}" style="width:80px"></td><td class="n"><input type="number" value="${f.prazo}" id="fp${i}" style="width:70px"></td>
+      ${c.formas.map((f, i) => `<tr><td>${esc(f.nome)}${f.fixa ? ` <span class="tag ouro">fixa</span>` : ""}</td><td class="n"><input type="number" step="0.01" value="${f.taxa}" id="fx${i}" style="width:80px" ${f.fixa && !S.taxasEdit ? "readonly title=\"Taxa fixa da maquininha\"" : ""}></td><td class="n"><input type="number" value="${f.prazo}" id="fp${i}" style="width:70px"></td>
         <td><select id="fc${i}">${g.contas.map(ct => `<option value="${ct.id}" ${f.conta === ct.id ? "selected" : ""}>${esc(ct.nome)}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>
       <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="b ouro" data-a="salvarCfg">${ic("save")}Salvar configurações</button></div></div>
     <div><div class="pn cartao" style="margin-bottom:14px"><h3>${ic("monitor")} Instalar no computador da barbearia</h3><ol class="dica" style="margin-left:18px;display:grid;gap:6px;font-size:.84rem">
@@ -373,14 +480,16 @@ TELAS.configuracoes = () => {
         <button class="b verm" data-a="reiniciar">${ic("rotate-ccw")}Reiniciar demonstração</button></div></div></div></div>`;
 };
 A.salvarCfg = () => {
-  const g = G(), c = g.config, v = lerCampos(["antecedencia", "diasAFrente", "tolerancia", "comissaoPadrao", "fidMeta", "contaDesc"].map(k => ({ k, t: "num" })).concat([{ k: "passo", t: "num" }, { k: "fidPremio" }, { k: "supNome" }, { k: "supWhats" }, { k: "fidAtivo", t: "check" }, { k: "contaFid", t: "check" }, { k: "avaliacaoAuto", t: "check" }, { k: "somNovo", t: "check" }]));
+  const g = G(), c = g.config, v = lerCampos(["antecedencia", "diasAFrente", "tolerancia", "comissaoPadrao", "comissaoVendaPadrao", "fidMeta", "contaDesc"].map(k => ({ k, t: "num" })).concat([{ k: "passo", t: "num" }, { k: "fidPremio" }, { k: "supNome" }, { k: "supWhats" }, { k: "fidAtivo", t: "check" }, { k: "contaFid", t: "check" }, { k: "avaliacaoAuto", t: "check" }, { k: "somNovo", t: "check" }]));
   c.conta = { fidSoCadastrados: v.contaFid, descontoCadastro: Math.max(0, Math.min(50, v.contaDesc)) }; c.suporte = { nome: v.supNome || "Suporte do sistema", whatsapp: v.supWhats };
-  Object.assign(c, { antecedencia: v.antecedencia, passo: v.passo, diasAFrente: v.diasAFrente, tolerancia: v.tolerancia, comissaoPadrao: v.comissaoPadrao, avaliacaoAuto: v.avaliacaoAuto, somNovo: v.somNovo });
+  Object.assign(c, { antecedencia: v.antecedencia, passo: v.passo, diasAFrente: v.diasAFrente, tolerancia: v.tolerancia, comissaoPadrao: v.comissaoPadrao, comissaoVendaPadrao: v.comissaoVendaPadrao, avaliacaoAuto: v.avaliacaoAuto, somNovo: v.somNovo });
+  S.taxasEdit = false;
   c.fidelidade = { ativo: v.fidAtivo, meta: Math.max(2, v.fidMeta), premio: v.fidPremio };
   c.formas.forEach((f, i) => { f.taxa = +$("#fx" + i).value || 0; f.prazo = +$("#fp" + i).value || 0; f.conta = $("#fc" + i).value; });
   Object.assign(CONFIG, { antecedencia: c.antecedencia, passo: c.passo, diasAFrente: c.diasAFrente, tolerancia: c.tolerancia });
   Gestao.salvar(); desenhar(); aviso("Configurações salvas ✔");
 };
+A.taxasEditar = () => { if (!confirm("As taxas são as do contrato da maquininha. Só mude se a operadora mudou o contrato. Continuar?")) return; S.taxasEdit = true; desenhar(); };
 A.backup = () => baixar(`meu-nobre-backup-${hojeISO()}.json`, JSON.stringify({ gestao: G(), agenda: banco() }), "application/json");
 A.restaurar = (d, el) => { const f = el.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.gestao || !o.gestao.clientes) throw 0;
   localStorage.setItem(GKEY, JSON.stringify(o.gestao)); if (o.agenda) localStorage.setItem(CHAVE, JSON.stringify(o.agenda)); location.reload(); } catch { aviso("Arquivo inválido."); } }); };
@@ -422,5 +531,5 @@ A.capFicha = () => { const st = Gestao.stats(), c = G().clientes.slice().sort((a
 A.capVenda = () => { const c = G().clientes[20]; $("#cliBusca").value = `${c.nome} · ${c.fone}`; ["corte-degrade", "sobrancelha"].forEach(id => document.querySelector(`#servSel [data-sv="${id}"]`).classList.add("on")); A._aoServ(); };
 A.capWhats = () => { const f = Gestao.filaAutomatica().filter(x => x.auto === "falta"); filaWhats(f, "Sentimos sua falta"); };
 
-iniciarGestao();
+// iniciarGestao() agora roda no fim de gestao-3.js (telas novas precisam existir antes)
 try { const ac = sessionStorage.getItem("cap.acao"); if (ac) { sessionStorage.removeItem("cap.acao"); setTimeout(() => A[ac] && A[ac]({}), 400); } } catch {}

@@ -1,0 +1,10 @@
+{
+  "name": "meunobre-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Demonstração do sistema da Barbearia Meu Nobre (site, gestão e app do barbeiro).",
+  "scripts": {
+    "test": "node tests/teste-v4.js && node tests/teste-v5.js"
+  },
+  "engines": { "node": ">=20" }
+}

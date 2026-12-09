@@ -1,0 +1,3 @@
+# biblioteca de terceiros (qrcode-generator 1.4.4, MIT) e testes
+assets/vendor/
+tests/

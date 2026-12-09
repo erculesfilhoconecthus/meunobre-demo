@@ -76,10 +76,17 @@ function conta(c) {
   const fone9 = c.fone.replace(/\D/g, "").slice(-9);
   const prox = Api.todos().filter(a => (a.clienteId === c.id || (a.fone || "").replace(/\D/g, "").slice(-9) === fone9) && ["confirmado", "aguardando"].includes(a.status) && (a.data > hoje || (a.data === hoje && a.fim > agora)))
     .sort((a, b) => (a.data + pad(a.inicio)).localeCompare(b.data + pad(b.inicio)));
-  $("proximos").innerHTML = prox.map(a => `<div class="prox"><b>${fmtData(a.data)} às ${hhmm(a.inicio)}</b>
-      <div class="sub" style="margin-top:2px">${esc(a.servicos.map(id => (SERV_POR_ID[id] || {}).nome || id).join(" + "))} · ${esc(nomeBarbeiro(a.barbeiro))} · ${reais(a.total)}</div>
-      <div class="acoes"><a class="btn whats" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Olá! Quero remarcar meu horário de ${fmtData(a.data)} às ${hhmm(a.inicio)} (código ${a.id.slice(-6)}).`)}">Remarcar no WhatsApp</a>
-        <button class="btn btn-linha" data-cancelar="${a.id}">Cancelar</button></div></div>`).join("") || `<p class="vazio" style="margin-bottom:10px">Nenhum horário marcado.</p>`;
+  // cancelar e remarcar sozinho até X horas antes (regra do dono); depois disso, só pelo WhatsApp
+  $("proximos").innerHTML = prox.map(a => { const pz = Gestao.prazoCliente(a), s = a.sinal;
+    const wa = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Olá! Preciso mudar meu horário de ${fmtData(a.data)} às ${hhmm(a.inicio)} (código ${a.id.slice(-6)}).`)}`;
+    const sinal = !s ? "" : s.status === "pago" ? `<div class="dica">✔ Sinal de ${reais(s.valor)} pago</div>` : s.status === "pendente" ? `<div class="dica ouro">⏳ Sinal de ${reais(s.valor)} aguardando pagamento</div>` : "";
+    const lim = new Date(pz.limite), limTxt = `${pad(lim.getDate())}/${pad(lim.getMonth() + 1)} às ${pad(lim.getHours())}:${pad(lim.getMinutes())}`;
+    return `<div class="prox"><b>${fmtData(a.data)} às ${hhmm(a.inicio)}</b>
+      <div class="sub" style="margin-top:2px">${esc(a.servicos.map(id => (SERV_POR_ID[id] || {}).nome || id).join(" + "))} · ${esc(nomeBarbeiro(a.barbeiro))} · ${reais(a.total)}</div>${sinal}
+      <div class="acoes">${pz.remarcar ? `<a class="btn btn-ouro" href="index.html?remarcar=${encodeURIComponent(a.id)}#agendar">Remarcar</a>` : ""}
+        ${pz.cancelar ? `<button class="btn btn-linha" data-cancelar="${a.id}">Cancelar</button>` : ""}
+        ${!pz.remarcar || !pz.cancelar ? `<a class="btn whats" target="_blank" rel="noopener" href="${wa}">Falar no WhatsApp</a>` : ""}</div>
+      <div class="dica" style="margin-top:6px">${pz.cancelar || pz.remarcar ? `Pelo site até ${limTxt} (${pz.ateH}h antes).` : `O prazo para mudar pelo site (${pz.ateH}h antes) já passou: fale com a barbearia.`}</div></div>`; }).join("") || `<p class="vazio" style="margin-bottom:10px">Nenhum horário marcado.</p>`;
 
   // fidelidade
   const meta = g.config.fidelidade.meta;
@@ -95,7 +102,7 @@ function conta(c) {
     + (c.nasc ? `<p class="nota">Aniversário cadastrado: ${dBR(c.nasc).slice(0, 5)}. No mês do seu aniversário aparece um presente aqui.</p>` : `<p class="nota">Cadastre sua data de nascimento em Meus dados para ganhar o presente de aniversário.</p>`);
 
   // histórico
-  const cs = g.comandas.filter(x => x.clienteId === c.id && x.status === "fechada").sort((a, b) => (b.data + pad(b.hora || 0)).localeCompare(a.data + pad(a.hora || 0)));
+  const cs = g.comandas.filter(x => x.clienteId === c.id && x.status === "fechada").sort((a, b) => b.data.localeCompare(a.data) || (b.hora || 0) - (a.hora || 0));
   $("historico").innerHTML = cs.slice(0, 40).map(x => { const av = g.avaliacoes.find(a => a.comanda === x.id);
     return `<div class="it"><div class="l1"><b>${dBR(x.data)}</b><span>${reais(x.total)}</span></div>
       <div class="dica">${esc(x.itens.map(i => i.nome + (i.qtd > 1 ? ` ×${i.qtd}` : "")).join(" + "))}</div>
@@ -107,8 +114,10 @@ function conta(c) {
   // pacotes
   const pacs = Gestao.pacotesDoCliente(c.id);
   $("pacotes").innerHTML = pacs.map(p => { const k = g.pacotes.find(x => x.id === p.pacote) || {};
-    return `<div class="benef"><b>${esc(k.nome)}</b><br>${p.saldo > 900 ? "Uso ilimitado" : `Saldo: ${p.saldo} uso${p.saldo > 1 ? "s" : ""}`} · válido até ${dBR(p.venc)}</div>`; }).join("")
-    || `<p class="vazio">Você não tem pacote ativo.${g.pacotes.some(p => p.ativo && p.site) ? ` <a class="ouro" href="index.html#clube">Conheça o Clube do Nobre</a>.` : ""}</p>`;
+    const us = p.usos || [], tot = p.total || k.qtd || (us.length + p.saldo), ult = us[us.length - 1];
+    return `<div class="benef"><b>${esc(k.nome)}</b><br>${p.saldo > 900 ? "Uso ilimitado" : `Saldo: <b class="ouro">${p.saldo}</b> de ${tot} corte${tot > 1 ? "s" : ""}`} · válido até ${dBR(p.venc)}
+      ${ult ? `<br><small>Último uso: ${dBR(ult.data)} · ${esc(ult.servico)}</small>` : ""}</div>`; }).join("")
+    || `<p class="vazio">Você não tem pacote ativo.${g.pacotes.some(p => p.ativo && p.site) ? ` <a class="ouro" href="index.html#clube">Conheça o Clube Nobre</a>.` : ""}</p>`;
 
   // dados
   $("dNome").value = c.nome; $("dNasc").value = c.nasc || ""; $("dEmail").value = c.email || ""; $("dSenha").value = ""; $("dOptin").checked = !!c.optin;
@@ -116,8 +125,11 @@ function conta(c) {
 
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-cancelar]"); if (!b) return;
-  const a = Api.ag(b.dataset.cancelar); if (!a || !confirm(`Cancelar o horário de ${fmtData(a.data)} às ${hhmm(a.inicio)}?`)) return;
-  Api.mudarStatus(a.id, "cancelado"); aviso("Horário cancelado. Ele já foi liberado para outro cliente."); mostrar();
+  const a = Api.ag(b.dataset.cancelar); if (!a) return;
+  const pago = a.sinal && a.sinal.status === "pago", dev = Gestao.sinalDevolvivel(a);
+  if (!confirm(`Cancelar o horário de ${fmtData(a.data)} às ${hhmm(a.inicio)}?${pago ? `\n\nO sinal de ${reais(a.sinal.valor)} ${dev ? "é devolvido pela barbearia (cancelamento no prazo)." : "fica com a barbearia (cancelamento fora do prazo de devolução)."}` : ""}`)) return;
+  if (!Gestao.cancelarPeloCliente(a.id)) { aviso("O prazo para cancelar pelo site já passou. Fale com a barbearia no WhatsApp."); return mostrar(); }
+  aviso("Horário cancelado. Ele já foi liberado para outro cliente."); mostrar();
 });
 $("repetir").onclick = () => { const c = eu(); if (!c) return; lembrar(c); location.href = "index.html#agendar"; };
 $("dSalvar").onclick = () => {
@@ -129,4 +141,6 @@ $("dSalvar").onclick = () => {
   Gestao.salvar("conta"); lembrar(c); mostrar(); aviso("Dados salvos ✔");
 };
 
+// outra aba (gestão, site) mudou os dados: relê antes de qualquer gravação
+Api.ouvir(ev => { if (ev.tipo === "gestao") Gestao.recarregar(); });
 mostrar();

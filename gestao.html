@@ -175,6 +175,33 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
 .prof{padding:12px;border:1px solid var(--linha);border-radius:12px;text-align:left;background:#12100c;display:flex;gap:10px;align-items:center}
 .prof.on{border-color:var(--ouro);background:#221c10}
 .prof small{display:block;font-size:.73rem}
+/* cartões dos barbeiros (atendimentos do dia e desempenho) */
+.barbcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px;margin-bottom:14px}
+.g2i{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pn{min-width:0}
+.bcard{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--linha);border-radius:14px;background:#12100c;text-align:left;color:var(--texto);transition:border-color .15s}
+.bcard:hover{border-color:var(--ouro3)}
+.bcard.on{border-color:var(--ouro);background:linear-gradient(180deg,#241d0f,#141109);box-shadow:0 0 0 1px var(--ouro)}
+.bcard .av{width:54px;height:54px;font-size:1rem}
+.bcard .bi{flex:1;min-width:0}.bcard b{display:block;font-size:.95rem}.bcard small{display:block;font-size:.74rem;color:var(--suave)}
+.bcard .bn{display:grid;grid-template-columns:auto 1fr 1fr;gap:10px;margin-top:6px;font-size:.62rem;color:var(--suave);text-transform:uppercase;letter-spacing:.05em}
+.bcard .bn em{display:block;font-style:normal;font-size:.82rem;white-space:nowrap;color:var(--ouro2);text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums;font-weight:600}
+.av.foto{object-fit:cover;padding:0;border:1px solid var(--ouro3)}
+.av.mini{width:30px;height:30px;font-size:.72rem}
+.fotocampo{display:flex;gap:14px;align-items:center}
+.fprev{width:84px;height:84px;border-radius:50%;border:1px dashed var(--ouro3);display:grid;place-items:center;overflow:hidden;color:var(--suave);flex:none}
+.fprev img{width:100%;height:100%;object-fit:cover}
+.uso{height:6px;border-radius:4px;background:#221d14;overflow:hidden;width:110px;margin-bottom:3px}.uso i{display:block;height:100%;background:var(--verde)}
+/* barras agrupadas (comissão por corte e por barbeiro) */
+.leg{display:flex;gap:14px;font-size:.74rem;color:var(--suave);margin-bottom:8px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bgrp{display:flex;gap:10px;align-items:flex-end;height:220px;padding-top:6px}
+.bgrp .gr{flex:1;display:flex;flex-direction:column;height:100%;min-width:0}
+.bgrp .bs{flex:1;display:flex;gap:3px;align-items:flex-end}.bgrp .bs i{flex:1;border-radius:4px 4px 0 0;min-height:2px}
+.bgrp .gr>span{font-size:.62rem;color:var(--suave);margin-top:5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c0{background:var(--ouro)}.c1{background:#6fa8dc}.c2{background:#7fd6a6}.c3{background:#c59bff}
+.sair-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1px solid rgba(217,99,79,.45);color:#ec8f7d;font-size:.8rem;font-weight:600;background:#1a110e}
+.sair-btn:hover{background:#2a1510;border-color:var(--vermelho)}
+.sair-btn svg{width:16px;height:16px}
 .chips-sel{display:flex;flex-wrap:wrap;gap:6px}
 .chips-sel button{padding:6px 11px;border-radius:999px;border:1px solid var(--linha);font-size:.78rem;background:#12100c}
 .chips-sel button.on{border-color:var(--ouro);background:#2a2212;color:var(--ouro2)}
@@ -222,7 +249,7 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
 </style>
 </head>
 <body>
-<div class="faixa-demo">Demonstração do sistema do dono · usuário <b>dono</b> senha <b>9999</b> (ou <b>recepcao</b> / <b>1234</b>) · <a href="index.html" target="_blank">abrir o site do cliente</a> · <a href="painel.html" target="_blank">app do barbeiro</a> · <a href="cliente.html" target="_blank">área do cliente</a></div>
+<div class="faixa-demo">Demonstração do sistema do dono · usuário <b>dono</b> senha <b>9999</b> (ou <b>recepcao</b> / <b>1234</b>) · <a href="index.html" target="_blank">abrir o site do cliente</a> · <a href="painel.html" target="_blank">app do barbeiro</a> (eliezer / 1111 · vinicius / 2222) · <a href="cliente.html" target="_blank">área do cliente</a></div>
 
 <div id="login"><div class="cartao">
   <img src="assets/logo.jpg" alt="Meu Nobre">
@@ -245,7 +272,7 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
       <a class="ib" href="index.html" target="_blank" title="Abrir o site"><i data-lucide="globe"></i></a>
       <button class="ib" data-a="sino" title="Avisos de novos agendamentos"><i data-lucide="bell"></i><span class="bol" id="bol">0</span></button>
       <div class="eu"><b id="euNome"></b><span id="relogio"></span></div>
-      <button class="ib" data-a="sair" title="Sair"><i data-lucide="log-out"></i></button>
+      <button class="sair-btn" data-a="sair" title="Sair do sistema"><i data-lucide="log-out"></i>Sair</button>
     </header>
     <main class="tela" id="tela"></main>
   </div>
@@ -256,8 +283,10 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
 
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="assets/dados.js"></script>
+<script src="assets/vendor/qrcode.js"></script>
 <script src="assets/gestao-dados.js"></script>
 <script src="assets/gestao.js"></script>
 <script src="assets/gestao-2.js"></script>
+<script src="assets/gestao-3.js"></script>
 </body>
 </html>
