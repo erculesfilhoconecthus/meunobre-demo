@@ -74,6 +74,13 @@ function normalizarChavePix(k, tipo) {
     return dig; }
   return s.slice(0, 77);
 }
+// "Quem vai receber": dados do titular como aparecem no comprovante do banco (site e prévia na gestão)
+function quemRecebe(s) {
+  if (!s) return [];
+  const dig = String(s.chave || "").replace(/\D/g, ""), tipo = s.tipoChave === "doc" ? (dig.length === 14 ? "CNPJ" : "CPF") : { celular: "celular", email: "e-mail", aleatoria: "chave aleatória" }[s.tipoChave] || "";
+  return [["Nome", s.titular || s.nome], ["CPF/CNPJ", s.doc || (s.tipoChave === "doc" ? s.chave : "")], ["Instituição", s.instituicao],
+    [tipo === "chave aleatória" ? "Chave aleatória" : tipo ? "Chave de " + tipo : "Chave Pix", s.chave]].filter(([, v]) => v);
+}
 // CRC16-CCITT (polinômio 0x1021, início 0xFFFF), exigido no fim do código Pix
 function crc16Pix(p) { let crc = 0xFFFF; for (let i = 0; i < p.length; i++) { crc ^= p.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; }
   return crc.toString(16).toUpperCase().padStart(4, "0"); }
@@ -88,7 +95,7 @@ function semearGestao() {
   const R = rnd(2026), pick = arr => arr[Math.floor(R() * arr.length)];
   const hoje = hojeISO(), H = new Date();
   const g = {
-    versao: 7, criado: hoje,
+    versao: 8, criado: hoje,
     negocio: {
       nome: CONFIG.nome, slogan: "A arte de transformar pessoas.", cidade: CONFIG.cidade, endereco: CONFIG.endereco, referencia: CONFIG.referencia,
       sobre: "Mais do que um corte: um momento seu. Profissionais especializados e atendimento com hora marcada, para você entrar, relaxar e sair outra pessoa.",
@@ -105,7 +112,9 @@ function semearGestao() {
       regras: {
         // Pedido do dono (09/12): sinal de 50% do serviço; cancelar ou remarcar até 40 min antes, senão perde o sinal.
         // Chave Pix = CNPJ enviado por ele (confere com o QR Code do banco). O nome no site é o da barbearia.
-        sinal: { ativo: true, tipo: "%", valor: 50, tipoChave: "doc", chave: "54.836.881/0001-04", nome: "BARBEARIA MEU NOBRE", cidade: "MANAUS", prazoMin: 30, devolverAteMin: 40 },
+        // titular, doc e instituicao (09/12, tarde): aparecem no site em "Quem vai receber", como no comprovante do banco
+        sinal: { ativo: true, tipo: "%", valor: 50, tipoChave: "doc", chave: "54.836.881/0001-04", nome: "BARBEARIA MEU NOBRE", cidade: "MANAUS", prazoMin: 30, devolverAteMin: 40,
+          titular: "54.836.881 Jinor Joll Colmenares Suarez", doc: "54.836.881/0001-04", instituicao: "Bco C6 S.A." },
         cliente: { cancelar: true, remarcar: true, ateMin: 40 },
         // sem punição além do sinal (pedido do dono): bloqueio desligado
         bloqueio: { faltas: 0 },
@@ -172,6 +181,8 @@ function semearGestao() {
       // logins dos barbeiros (app do barbeiro). O dono cria e troca as senhas em Cadastros → Equipe e senhas.
       { id: "u3", nome: "Eliezer Simanca", login: "eliezer", senha: "", senhaH: hashSenha("1111"), perfil: "Barbeiro", prof: "b1", permissoes: [], ativo: true },
       { id: "u4", nome: "Vinicius", login: "vinicius", senha: "", senhaH: hashSenha("2222"), perfil: "Barbeiro", prof: "b2", permissoes: [], ativo: true },
+      // Jinor como funcionário (09/12): também tem o app do barbeiro com os ganhos dele (o login "dono" continua para a gestão)
+      { id: "u5", nome: "Jinor Colmenares", login: "jinor", senha: "", senhaH: hashSenha("3333"), perfil: "Barbeiro", prof: "b0", permissoes: [], ativo: true },
     ],
   };
 
@@ -241,7 +252,8 @@ function semearGestao() {
 
   /* Contas a pagar (despesas fixas dos últimos 3 meses e do próximo) */
   const fixas = [["Aluguel do ponto", "f3", "Aluguel", 1800, 5], ["Energia elétrica", "f4", "Contas de consumo", 0, 12], ["Água", "", "Contas de consumo", 95, 15],
-    ["Internet", "", "Contas de consumo", 119.9, 20], ["Contabilidade", "f5", "Serviços", 350, 10], ["Simples Nacional (DAS)", "", "Impostos", 0, 20], ["Compra de produtos", "f1", "Produtos para revenda", 0, 25], ["Retirada do dono (pró-labore)", "", "Retirada do dono", 3500, 28]];
+    ["Internet", "", "Contas de consumo", 119.9, 20], ["Contabilidade", "f5", "Serviços", 350, 10], ["Simples Nacional (DAS)", "", "Impostos", 0, 20], ["Compra de produtos", "f1", "Produtos para revenda", 0, 25]];
+  // sem retirada do dono (09/12): o Jinor recebe como barbeiro, 50% de comissão; o resto é da barbearia
   for (let m = -2; m <= 1; m++) {
     const base = new Date(H.getFullYear(), H.getMonth() + m, 1);
     fixas.forEach(([desc, forn, cat, val, dia]) => {
@@ -356,7 +368,7 @@ const Gestao = {
   dados() {
     if (this._g) return this._g;
     let g = null; try { g = JSON.parse(localStorage.getItem(GKEY)); } catch {}
-    if (!g || g.versao !== 7) { g = semearGestao(); this._g = g; this.salvar(); }
+    if (!g || g.versao !== 8) { g = semearGestao(); this._g = g; this.salvar(); }
     this._g = g; return g;
   },
   salvar(evento) {
@@ -468,19 +480,30 @@ const Gestao = {
     if (p.recorrente && !g.pagar.some(x => x.recorrenteDe === p.id)) { /* a próxima já existe na semente; no real, gera a do mês seguinte */ }
     this.salvar("pagou"); },
   receberConta(id, data) { const g = this.dados(); const r = g.receber.find(x => x.id === id); if (!r || r.recebido) return; baixarReceberEm(g, r, data || hojeISO()); this.salvar("recebeu"); },
-  resultado(mes) {
-    const g = this.dados(), de = mes + "-01", ate = mes + "-31";
+  resultado(mes) { return this.resultadoPeriodo(mes + "-01", mes + "-31"); },
+  /* Resultado de um período qualquer (tela Lucro e Resultado do mês).
+     Compra de produtos para revenda não entra como despesa: o que pesa no lucro é o custo do que foi vendido (cmv),
+     que é o capital que volta para repor o estoque. Assim a compra não é descontada duas vezes. */
+  resultadoPeriodo(de, ate) {
+    const g = this.dados();
     const cs = g.comandas.filter(c => c.status === "fechada" && c.data >= de && c.data <= ate);
     const soma = (f) => cs.reduce((t, c) => t + c.itens.filter(f).reduce((s, x) => s + x.preco * x.qtd, 0), 0);
     const serv = soma(x => x.tipo === "s"), prod = soma(x => x.tipo === "p"), pac = soma(x => x.tipo === "venda-pac");
     const desc = cs.reduce((t, c) => t + (c.desconto || 0), 0), taxas = cs.reduce((t, c) => t + (c.taxas || 0), 0);
-    const cmv = cs.reduce((t, c) => t + c.itens.filter(x => x.tipo === "p").reduce((s, x) => s + (x.custo || 0) * x.qtd, 0), 0);
-    const com = comissoesPorProf(g, de, ate).reduce((t, x) => t + x.comissao, 0);
-    const desp = {}; let retirada = 0;
-    g.pagar.filter(p => p.venc >= de && p.venc <= ate && p.categoria !== "Comissões").forEach(p => { if (p.categoria === "Retirada do dono") retirada += p.valor; else desp[p.categoria] = (desp[p.categoria] || 0) + p.valor; });
-    const totDesp = Object.values(desp).reduce((a, b) => a + b, 0);
+    const cmv = r2(cs.reduce((t, c) => t + c.itens.filter(x => x.tipo === "p").reduce((s, x) => s + (x.custo || 0) * x.qtd, 0), 0));
+    const porProf = comissoesPorProf(g, de, ate), com = r2(porProf.reduce((t, x) => t + x.comissao, 0));
+    const comServ = r2(porProf.reduce((t, x) => t + x.comServ, 0)), comVenda = r2(porProf.reduce((t, x) => t + x.comVenda, 0));
+    const desp = {}; let retirada = 0, compras = 0;
+    g.pagar.filter(p => p.venc >= de && p.venc <= ate && p.categoria !== "Comissões").forEach(p => {
+      if (p.categoria === "Retirada do dono") retirada += p.valor; else if (p.categoria === "Produtos para revenda") compras += p.valor; else desp[p.categoria] = (desp[p.categoria] || 0) + p.valor; });
+    const totDesp = r2(Object.values(desp).reduce((a, b) => a + b, 0));
     const bruta = serv + prod + pac, liquida = bruta - desc - taxas, lucro = r2(liquida - cmv - com - totDesp);
-    return { atend: cs.length, serv, prod, pac, bruta, desc, taxas: r2(taxas), liquida, cmv, com, desp, totDesp, lucro, retirada, sobra: r2(lucro - retirada), ticket: cs.length ? (bruta - desc) / cs.length : 0 };
+    // produtos: quanto vendeu, comissão do barbeiro, capital que volta para repor e o que sobra para a barbearia
+    const prodLiq = r2(cs.reduce((t, c) => { const sub = c.itens.reduce((s, x) => s + x.preco * x.qtd, 0), f = sub > 0 ? Math.max(0, 1 - (c.desconto || 0) / sub) : 1;
+      return t + c.itens.filter(x => x.tipo === "p").reduce((s, x) => s + x.preco * x.qtd * f, 0); }, 0));
+    const comProd = r2(cs.reduce((t, c) => t + comissaoComanda(g, c).itens.filter(x => x.tipo === "p").reduce((s, x) => s + x.com, 0), 0));
+    return { de, ate, atend: cs.length, serv, prod, pac, bruta, desc, taxas: r2(taxas), liquida, cmv, com, comServ, comVenda, porProf, desp, totDesp, compras: r2(compras), lucro, retirada, sobra: r2(lucro - retirada),
+      ticket: cs.length ? (bruta - desc) / cs.length : 0, produtos: { vendido: prodLiq, comissao: comProd, capital: cmv, sobra: r2(prodLiq - comProd - cmv) } };
   },
   faturamentoDias(n = 30) {
     const g = this.dados(), out = [];
