@@ -449,7 +449,9 @@ const Gestao = {
     const i = g.comandas.findIndex(x => x.id === c.id); if (i >= 0) g.comandas.splice(i, 1);
     fecharComandaEm(g, c);
     if (c.benefCadastro) { const cli = this.cliente(c.clienteId); if (cli) cli.descCadastroUsado = c.data; }
-    if (c.agId) Api.mudarStatus(c.agId, "concluido");
+    if (c.agId) { // sinal pago vira "usado": já entrou como pagamento e não pode ser retido/devolvido depois
+      const ag = Api.ag(c.agId); if (ag && ag.sinal && ag.sinal.status === "pago") Api.atualizar(c.agId, { sinal: { ...ag.sinal, status: "usado" } });
+      Api.mudarStatus(c.agId, "concluido"); }
     if (g.config.avaliacaoAuto) this.registrarEnvio({ auto: "avaliacao", clienteId: c.clienteId, canal: g.automacoes.avaliacao.canal, msg: this.texto(g.automacoes.avaliacao.msg, c.clienteId, { link: this.linkAvaliacao(c.id) }), status: "pendente", ref: c.id });
     this.salvar("fechou");
     return c;

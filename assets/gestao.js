@@ -335,7 +335,7 @@ A["ver-ag"] = d => {
       <tr><td class="sub">Origem</td><td>${{ site: "Agendou pelo site", balcao: "Balcão (sem agendamento)", telefone: "Recepção / telefone", exemplo: "Agendamento" }[a.origem] || a.origem}</td></tr>
       ${a.obs ? `<tr><td class="sub">Observação</td><td>${esc(a.obs)}</td></tr>` : ""}
       ${(a.extras || []).map(x => `<tr><td class="sub">${esc(x.rotulo)}</td><td>${esc(x.valor)}</td></tr>`).join("")}
-      ${a.sinal ? `<tr><td class="sub">Sinal Pix</td><td>${reais(a.sinal.valor)} · ${{ pendente: "aguardando pagamento", pago: "pago", devolver: "a devolver", retido: "retido pela barbearia", expirado: "não pago, horário liberado", transferido: "passou para a nova data", cancelado: "cancelado" }[a.sinal.status] || a.sinal.status}${a.sinal.sobra ? ` · <b>devolver ${reais(a.sinal.sobra)}</b> (sobra: o sinal passou do total)` : ""}</td></tr>` : ""}
+      ${a.sinal ? `<tr><td class="sub">Sinal Pix</td><td>${reais(a.sinal.valor)} · ${{ pendente: "aguardando pagamento", pago: "pago", devolver: "a devolver", retido: "retido pela barbearia", expirado: "não pago, horário liberado", transferido: "passou para a nova data", usado: "usado na comanda", cancelado: "cancelado" }[a.sinal.status] || a.sinal.status}${a.sinal.sobra ? ` · <b>devolver ${reais(a.sinal.sobra)}</b> (sobra: o sinal passou do total)` : ""}</td></tr>` : ""}
       ${a.remarcadoPara ? `<tr><td class="sub">Remarcado</td><td>O cliente remarcou pelo site</td></tr>` : ""}
       ${hist ? `<tr><td class="sub">Linha do tempo</td><td class="dica">${hist}</td></tr>` : ""}
     </tbody></table>`,
@@ -543,7 +543,7 @@ function fecharCK() {
   if (pago > tot + 0.009) { const din = CK.pagamentos.find(p => p.forma === "dinheiro"); if (!din) return aviso("Pagamento maior que o total. Ajuste os valores."); din.valor = r2(din.valor - (pago - tot)); }
   CK.pagamentos = CK.pagamentos.filter(p => +p.valor > 0).map(p => ({ forma: p.forma, valor: +p.valor }));
   const c = Gestao.fecharComanda(CK), cli = c.clienteId ? Gestao.cliente(c.clienteId) : null, troco = r2(pago - tot);
-  if (sobra > 0.009) Api.atualizar(agS.id, { sinal: { ...snS, sobra } });
+  if (sobra > 0.009) Api.atualizar(agS.id, { sinal: { ...snS, status: "usado", sobra } });
   const env = G().envios.filter(e => e.auto === "avaliacao" && e.ref === c.id).pop();
   modal({ titulo: "Comanda fechada ✔", html: `<p>${esc(c.clienteNome)} · <b class="ouro">${reais(c.total)}</b> · ${c.pagamentos.map(p => formaCfg(G(), p.forma).nome).join(" + ")}${troco > 0 ? ` · troco ${reais(troco)}` : ""}</p>
     ${sobra > 0.009 ? `<div class="aviso" style="margin-top:10px">${ic("hand-coins")}<span>O sinal (${reais(snS.valor)}) passou do total. <b>Devolva ${reais(sobra)} ao cliente</b> pelo Pix.</span></div>` : ""}
