@@ -93,6 +93,7 @@ function desenharMenu() {
 function icones() { try { lucide.createIcons(); } catch {} }
 function aviso(t) { const el = $("#toast"); el.innerHTML = t; el.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(() => el.classList.remove("on"), 4500); }
 function modal({ titulo, html, larga, botoes = [] }) {
+  botoes = botoes.filter(Boolean); // botões condicionais (cond && {...}) somem quando a condição é falsa
   $("#mgCx").className = "cx" + (larga ? " larga" : "");
   $("#mgCx").innerHTML = `<header><h2>${titulo}</h2><button class="ib" data-a="fechar" aria-label="Fechar">${ic("x")}</button></header><div id="mgCorpo">${html}</div>
     ${botoes.length ? `<footer>${botoes.map((b, i) => `<button class="b ${b.cls || ""}" data-mb="${i}">${b.t}</button>`).join("")}</footer>` : ""}`;
@@ -883,7 +884,7 @@ A.ficha = d => {
     <div class="tw" style="max-height:300px"><table class="t"><thead><tr><th>Data</th><th>Itens</th><th>Prof.</th><th class="n">Valor</th></tr></thead><tbody>${cs.slice(0, 40).map(x => `<tr class="clic" data-a="ver-comanda" data-id="${x.id}"><td>${dC(x.data)}</td><td class="sub">${esc(x.itens.map(i => i.nome).join(", "))}</td><td>${esc(nomeProf(x.profissional))}</td><td class="n">${reais(x.total)}</td></tr>`).join("") || vazio("Sem atendimentos ainda.", 4)}</tbody></table></div></div>`,
     botoes: [{ t: "WhatsApp", cls: "wa", a: () => open(waLink(c.fone, `Olá, ${c.nome.split(" ")[0]}!`), "_blank") }, { t: "Editar cadastro", a: () => A["cad-abrir"]({ c: "clientes", id: c.id }) },
       c.bloqueado ? { t: "Desbloquear no site", a: () => { Gestao.desbloquear(c.id); aviso("Cliente desbloqueado: pode agendar pelo site de novo."); A.ficha({ id: c.id }); desenhar(); } }
-        : { t: "Bloquear no site", cls: "verm", a: () => { if (!confirm(`Bloquear ${c.nome} no agendamento online?`)) return; Gestao.bloquear(c.id, Gestao.faltas(c) ? `${Gestao.faltas(c)} faltas` : "Decisão do dono", S.user.nome); A.ficha({ id: c.id }); desenhar(); } },
+        : null, // sem bloqueio de clientes (pedido do dono, 09/12): a penalidade é só perder o sinal
       { t: "Agendar", a: () => { fechar(); A["novo-ag"](); setTimeout(() => { $("#cliBusca").value = `${c.nome} · ${c.fone}`; }, 30); } },
       { t: "Nova venda", cls: "ouro", a: () => abrirComanda(Gestao.novaComanda({ clienteId: c.id, clienteNome: c.nome })) }] });
 };

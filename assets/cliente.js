@@ -76,7 +76,7 @@ function conta(c) {
   const fone9 = c.fone.replace(/\D/g, "").slice(-9);
   const prox = Api.todos().filter(a => (a.clienteId === c.id || (a.fone || "").replace(/\D/g, "").slice(-9) === fone9) && ["confirmado", "aguardando"].includes(a.status) && (a.data > hoje || (a.data === hoje && a.fim > agora)))
     .sort((a, b) => (a.data + pad(a.inicio)).localeCompare(b.data + pad(b.inicio)));
-  // cancelar e remarcar sozinho até X horas antes (regra do dono); depois disso, só pelo WhatsApp
+  // cancelar e remarcar sozinho até X minutos antes (regra do dono: 40 min); depois disso, só pelo WhatsApp e o sinal fica com a barbearia
   $("proximos").innerHTML = prox.map(a => { const pz = Gestao.prazoCliente(a), s = a.sinal;
     const wa = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Olá! Preciso mudar meu horário de ${fmtData(a.data)} às ${hhmm(a.inicio)} (código ${a.id.slice(-6)}).`)}`;
     const sinal = !s ? "" : s.status === "pago" ? `<div class="dica">✔ Sinal de ${reais(s.valor)} pago</div>` : s.status === "pendente" ? `<div class="dica ouro">⏳ Sinal de ${reais(s.valor)} aguardando pagamento</div>` : "";
@@ -86,7 +86,7 @@ function conta(c) {
       <div class="acoes">${pz.remarcar ? `<a class="btn btn-ouro" href="index.html?remarcar=${encodeURIComponent(a.id)}#agendar">Remarcar</a>` : ""}
         ${pz.cancelar ? `<button class="btn btn-linha" data-cancelar="${a.id}">Cancelar</button>` : ""}
         ${!pz.remarcar || !pz.cancelar ? `<a class="btn whats" target="_blank" rel="noopener" href="${wa}">Falar no WhatsApp</a>` : ""}</div>
-      <div class="dica" style="margin-top:6px">${pz.cancelar || pz.remarcar ? `Pelo site até ${limTxt} (${pz.ateH}h antes).` : `O prazo para mudar pelo site (${pz.ateH}h antes) já passou: fale com a barbearia.`}</div></div>`; }).join("") || `<p class="vazio" style="margin-bottom:10px">Nenhum horário marcado.</p>`;
+      <div class="dica" style="margin-top:6px">${pz.cancelar || pz.remarcar ? `Pelo site até ${limTxt} (${pz.ateTxt} antes).` : `O prazo para mudar pelo site (${pz.ateTxt} antes) já passou: fale com a barbearia.${a.sinal && a.sinal.status === "pago" ? " Se cancelar agora, o sinal fica com a barbearia." : ""}`}</div></div>`; }).join("") || `<p class="vazio" style="margin-bottom:10px">Nenhum horário marcado.</p>`;
 
   // fidelidade
   const meta = g.config.fidelidade.meta;

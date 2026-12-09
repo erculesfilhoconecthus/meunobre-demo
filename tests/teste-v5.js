@@ -9,7 +9,7 @@ const ctx = { console, Date, Math, JSON, Object, Array, Set, String, Number, Pro
   location: { href: 'http://x/demo/gestao.html', protocol: 'http:' }, addEventListener() {} };
 ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(['dados.js', 'vendor/qrcode.js', 'gestao-dados.js'].map(f => fs.readFileSync(dir + f, 'utf8')).join('\n;\n') +
-  '\n;globalThis.__ = { Gestao, Api, CONFIG, hojeISO, somaDias, pixCopiaECola, crc16Pix, qrSvg, minutosAgora, normalizarChavePix, fotoSegura };', ctx);
+  '\n;globalThis.__ = { Gestao, Api, CONFIG, hojeISO, somaDias, pixCopiaECola, crc16Pix, qrSvg, minutosAgora, normalizarChavePix, fotoSegura, txtPrazo };', ctx);
 const { Gestao, Api, CONFIG, hojeISO, somaDias, pixCopiaECola, crc16Pix, qrSvg, normalizarChavePix, fotoSegura } = ctx.__;
 let falhas = 0; const ok = (cond, txt, extra = '') => { console.log((cond ? 'ok   ' : 'FALHA') + ' ' + txt + (extra ? ' -> ' + extra : '')); if (!cond) falhas++; };
 const g = Gestao.dados(), h = hojeISO(), amanha = somaDias(h, 1), depois = somaDias(h, 2);
@@ -19,7 +19,11 @@ const livre = (data, b, dur = 30) => Api.livres(data, b, dur)[0];
 ok(CONFIG.barbeiros.map(b => b.nome).join(',') === 'Jinor Colmenares,Eliezer Simanca,Vinicius', 'equipe Jinor, Eliezer, Vinicius');
 ok(CONFIG.barbeiros[0].foto.includes('jinor.jpg') && CONFIG.barbeiros[1].foto.endsWith('eliezer.jpg'), 'fotos do Jinor e do Eliezer');
 ok(fs.existsSync(dir + 'equipe/jinor.jpg') && fs.existsSync(dir + 'equipe/eliezer.jpg'), 'arquivos das fotos existem');
-ok(g.profissionais.find(p => p.id === 'b0').comissao === 0, 'Jinor (dono) sem comissão');
+ok(g.profissionais.find(p => p.id === 'b0').comissao === 50 && CONFIG.barbeiros.every(b => b.papel === 'Barbeiro'), 'Jinor 50%, todos aparecem como barbeiro');
+// Vinicius só de manhã (10:00–12:00)
+ok(Api.ocupado(somaDias(h, 5), 'b2', 780, 810) && Api.livres(somaDias(h, 5), 'b2', 30).every(l => l.inicio >= 600 && l.inicio + 30 <= 720), 'Vinicius só pega horário de manhã');
+ok(Api.livres(somaDias(h, 5), null, 30).some(l => l.inicio >= 780), 'à tarde os outros continuam atendendo');
+ok(Api.todos().filter(a => a.origem === 'exemplo' && a.barbeiro === 'b2').every(a => a.inicio >= 600 && a.fim <= 720), 'exemplos do Vinicius só de manhã');
 
 // 1. Pix
 ok(crc16Pix('00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***6304') === '1D3D', 'CRC do Pix bate com o exemplo do Banco Central');
@@ -27,9 +31,18 @@ const px = pixCopiaECola({ chave: 'teste@exemplo.com', nome: 'Barbearia Meu Nobr
 ok(px.includes('0014br.gov.bcb.pix0117teste@exemplo.com') && px.includes('540512.50') && px.includes('5924BARBEARIA MEU NOBRE LTDA') && px.includes('6006MANAUS'), 'código Pix com chave, valor, nome e cidade', px);
 ok(crc16Pix(px.slice(0, -4)) === px.slice(-4), 'código Pix termina com o CRC correto');
 ok(qrSvg(px).startsWith('<svg'), 'QR Code gerado em SVG');
-ok(!Gestao.sinalAtivo(), 'sinal desligado por padrão');
-const r = Gestao.regras(); r.sinal.ativo = true;
+const r = Gestao.regras();
+ok(Gestao.sinalAtivo() && r.sinal.tipo === '%' && Gestao.sinalDe(40) === 20, 'sinal ligado: 50% do serviço (09/12)');
+ok(Gestao.pix(20, 'T1').includes('011454836881000104') && Gestao.pix(20, 'T1').includes('540520.00'), 'Pix com a chave CNPJ do dono', Gestao.pix(20, 'T1'));
+ok(Gestao.prazoMin(r.cliente, 'ate') === 40 && Gestao.prazoMin(r.sinal, 'devolverAte') === 40, 'cancelar/remarcar e devolver sinal até 40 min antes');
+ok(Gestao.prazoMin({ ateH: 2 }, 'ate') === 120 && ctx.__.txtPrazo(40) === '40 min' && ctx.__.txtPrazo(90) === '1h30', 'regra antiga em horas ainda funciona; textos do prazo');
+store['meunobre.demo.hora'] = '600';
+ok(Gestao.prazoCliente({ data: h, inicio: 640 }).cancelar && !Gestao.prazoCliente({ data: h, inicio: 639 }).cancelar, 'limite exato de 40 min');
+ok(Gestao.sinalDevolvivel({ data: h, inicio: 640 }) && !Gestao.sinalDevolvivel({ data: h, inicio: 620 }), 'cancelou com menos de 40 min: perde o sinal');
+delete store['meunobre.demo.hora'];
+const chaveDono = r.sinal.chave; r.sinal.chave = '';
 ok(!Gestao.sinalAtivo(), 'ligado sem chave Pix não cobra');
+r.sinal.chave = chaveDono;
 Object.assign(r.sinal, { chave: 'teste@exemplo.com', tipoChave: 'email', nome: 'Meu Nobre', tipo: '%', valor: 30 }); Gestao.salvar(); // as páginas releem o armazenamento antes de gravar
 ok(Gestao.sinalAtivo() && Gestao.sinalDe(50) === 15, 'sinal de 30% sobre R$ 50 = R$ 15');
 let l = livre(amanha, 'b1');
@@ -60,22 +73,22 @@ ok(Gestao.filaAutomatica().some(f => f.auto === 'espera'), 'aviso aparece em Men
 ok(!Api.ocupado(amanha, 'b1', a1.inicio, a1.fim), 'horário cancelado voltou a ficar livre');
 
 // regra de devolução do sinal, chave Pix e fotos (correções da auditoria Dr. DevOps)
-Gestao.regras().sinal.devolverAteH = 0; Gestao.salvar();
-ok(!Gestao.sinalDevolvivel({ data: amanha, inicio: 600 }), 'devolverAteH 0: sinal não volta');
-Gestao.regras().sinal.devolverAteH = 2; Gestao.salvar();
+Gestao.regras().sinal.devolverAteMin = 0; Gestao.salvar();
+ok(!Gestao.sinalDevolvivel({ data: amanha, inicio: 600 }), 'devolverAteMin 0: sinal não volta');
+Gestao.regras().sinal.devolverAteMin = 120; Gestao.salvar();
 ok(Gestao.sinalDevolvivel({ data: amanha, inicio: 1200 }), 'cancelou com antecedência: sinal volta');
 ok(normalizarChavePix('123.456.789-09', 'doc') === '12345678909' && normalizarChavePix('(92) 9 8419-8224', 'celular') === '+5592984198224' && normalizarChavePix('Dono@Exemplo.com', 'email') === 'dono@exemplo.com', 'chave Pix normalizada (CPF, celular, e-mail)');
 ok(fotoSegura('assets/equipe/jinor.jpg') && !fotoSegura('javascript:alert(1)') && !fotoSegura('x onerror=1'), 'só aceita foto da demo ou enviada');
 
 // alertas menores: cancelamento a pedido do cliente no balcão, folga com mensagem própria, celular com 0
 {
-  Gestao.regras().sinal.devolverAteH = 2; Gestao.salvar();
+  Gestao.regras().sinal.devolverAteMin = 120; Gestao.salvar();
   const longe = somaDias(hojeISO(), 5);
   const ap = Api.criar({ data: longe, inicio: livre(longe, 'b1').inicio, barbeiro: 'b1', servicos: ['corte-social'], cliente: 'Teste Balcão', fone: '92991112222', origem: 'telefone' });
   Api.atualizar(ap.id, { sinal: { valor: 10, status: 'pago' } });
   const cb = Gestao.cancelarNoBalcao(ap.id);
   ok(cb.status === 'cancelado' && cb.canceladoPor === 'cliente' && cb.sinal.status === 'devolver', 'balcão, cliente pediu no prazo: sinal a devolver');
-  Gestao.regras().sinal.devolverAteH = 0; Gestao.salvar();
+  Gestao.regras().sinal.devolverAteMin = 0; Gestao.salvar();
   const ap2 = Api.criar({ data: longe, inicio: livre(longe, 'b1').inicio, barbeiro: 'b1', servicos: ['corte-social'], cliente: 'Teste Balcão 2', fone: '92991113333', origem: 'telefone' });
   Api.atualizar(ap2.id, { sinal: { valor: 12, status: 'pago' } });
   const nLanc = Gestao.dados().lancamentos.length, cb2 = Gestao.cancelarNoBalcao(ap2.id);
@@ -83,7 +96,7 @@ ok(fotoSegura('assets/equipe/jinor.jpg') && !fotoSegura('javascript:alert(1)') &
   const ap3 = Api.criar({ data: longe, inicio: livre(longe, 'b1').inicio, barbeiro: 'b1', servicos: ['corte-social'], cliente: 'Teste Balcão 3', fone: '92991114444', origem: 'telefone' });
   Api.atualizar(ap3.id, { sinal: { valor: 9, status: 'pago' } }); Api.mudarStatus(ap3.id, 'cancelado');
   ok(Api.ag(ap3.id).sinal.status === 'devolver', 'barbearia cancelou: sinal a devolver');
-  Gestao.regras().sinal.devolverAteH = 2; Gestao.salvar();
+  Gestao.regras().sinal.devolverAteMin = 40; Gestao.salvar();
   const dFolga = somaDias(hojeISO(), 3); let msg = '';
   try { Api.criar({ data: dFolga, inicio: 600, barbeiro: 'b2', servicos: ['corte-social'], cliente: 'Teste Folga', fone: '92991115555', origem: 'telefone' }); } catch (e) { msg = e.message; }
   ok(/folga/.test(msg), 'dia de folga: mensagem própria');
@@ -111,7 +124,8 @@ ok(Api.livres(depois, null, 30).length > 0, 'tirando a folga, os horários volta
 
 // 4. faltas e bloqueio
 const cli = Gestao.dados().clientes[44];
-ok(Gestao.faltas(cli) === 3 && Gestao.sugerirBloqueio(cli), 'cliente com 3 faltas é sugerido para bloqueio');
+ok(Gestao.faltas(cli) === 3 && !Gestao.sugerirBloqueio(cli), 'bloqueio desligado (09/12): ninguém é sugerido');
+Gestao.regras().bloqueio.faltas = 2; ok(Gestao.sugerirBloqueio(cli), 'se o dono religar, a sugestão volta'); Gestao.regras().bloqueio.faltas = 0;
 const a3 = Api.criar({ data: h, inicio: 600, barbeiro: 'b1', servicos: ['pezinho'], cliente: 'Faltoso', fone: '(92) 9 9111-0004', origem: 'telefone', clienteId: Gestao.upsertCliente({ nome: 'Faltoso', fone: '(92) 9 9111-0004' }).id });
 Api.mudarStatus(a3.id, 'faltou'); Api.mudarStatus(a3.id, 'faltou');
 ok(Gestao.faltas(Gestao.cliente(a3.clienteId)) === 1, 'falta registrada uma vez só');
@@ -124,6 +138,6 @@ Gestao.desbloquear(cli.id);
 ok(!Gestao.bloqueado(cli.fone), 'desbloquear libera');
 
 // 5. perguntas extras
-ok(Gestao.regras().campos.length === 2 && Gestao.regras().campos.every(c => c.ativo), 'duas perguntas de exemplo ativas');
+ok(Gestao.regras().campos.length === 1 && Gestao.regras().campos[0].rotulo === 'Tem alguma alergia?' && Gestao.regras().campos[0].ativo, 'uma pergunta: Tem alguma alergia?');
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTudo certo.'); process.exit(falhas ? 1 : 0);

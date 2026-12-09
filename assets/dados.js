@@ -24,44 +24,46 @@ const CONFIG = {
   // dia da semana (0=dom) -> [abre, fecha] em minutos. Seg a sáb 10h–21h, domingo 13h30–19h.
   horarios: { 0: [13 * 60 + 30, 19 * 60], 1: [600, 1260], 2: [600, 1260], 3: [600, 1260], 4: [600, 1260], 5: [600, 1260], 6: [600, 1260] },
   passo: 30,        // grade de horários (min): de 30 em 30, pedido do dono
-  tolerancia: 5,    // minutos de atraso aceitos antes de marcar "Atrasado"
+  tolerancia: 0,    // sem tolerância (pedido do dono em 09/12): passou do horário sem o cliente chegar, aparece "Atrasado"
   diasAFrente: 7,   // quantos dias o cliente pode agendar
-  // Equipe informada pelo dono (08/12). Fotos: Gestão → Cadastros → Profissionais.
+  // Equipe (09/12): os três aparecem como barbeiros, sem destaque para ninguém (pedido do Jinor).
+  // atende = faixa do dia em que o barbeiro pega cliente (vazio = o horário todo da barbearia).
   barbeiros: [
-    { id: "b0", nome: "Jinor Colmenares", papel: "Dono e barbeiro", foto: "assets/equipe/jinor.jpg?v=3" },
+    { id: "b0", nome: "Jinor Colmenares", papel: "Barbeiro", foto: "assets/equipe/jinor.jpg?v=3" },
     { id: "b1", nome: "Eliezer Simanca", papel: "Barbeiro", foto: "assets/equipe/eliezer.jpg" },
-    { id: "b2", nome: "Vinicius", papel: "Barbeiro" },
+    { id: "b2", nome: "Vinicius", papel: "Barbeiro", atendeDe: "10:00", atendeAte: "12:00" },
   ],
 };
 
-// Catálogo copiado da tabela de preços enviada. Duração (min) é estimativa — validar com o dono.
+// Catálogo copiado da tabela de preços enviada. Durações do dono (09/12): cada serviço 30 min;
+// combos de corte + sobrancelha e de corte + hidratação, 40 min. Química é combinada pelo WhatsApp (whats: true).
 const SERVICOS = [
   { cat: "Cortes", itens: [
     ["corte-militar", "Corte Básico (Militar)", 30, 30],
     ["corte-social", "Corte Social", 35, 30],
-    ["corte-tesoura", "Corte Social na Tesoura", 40, 45],
-    ["corte-degrade", "Corte Degradê", 40, 45],
-    ["pezinho", "Pezinho", 15, 10],
-    ["sobrancelha", "Sobrancelha", 15, 10],
-    ["corte-infantil", "Corte Infantil", 50, 40],
+    ["corte-tesoura", "Corte Social na Tesoura", 40, 30],
+    ["corte-degrade", "Corte Degradê", 40, 30],
+    ["pezinho", "Pezinho", 15, 30],
+    ["sobrancelha", "Sobrancelha", 15, 30],
+    ["corte-infantil", "Corte Infantil", 50, 30],
   ]},
   { cat: "Barba e cuidados", itens: [
-    ["barboterapia", "Barboterapia", 50, 40],
-    ["hidratacao", "Hidratação", 20, 10],
-    ["barba-pezinho", "Barba + Pezinho", 60, 45],
+    ["barboterapia", "Barboterapia", 50, 30],
+    ["hidratacao", "Hidratação", 20, 30],
+    ["barba-pezinho", "Barba + Pezinho", 60, 30],
   ]},
   { cat: "Combos", itens: [
-    ["c-militar-sobr", "Militar + Sobrancelha", 40, 45],
-    ["c-social-sobr", "Social Básico + Sobrancelha", 40, 45],
-    ["c-degrade-sobr", "Degradê + Sobrancelha", 50, 60],
+    ["c-militar-sobr", "Militar + Sobrancelha", 40, 40],
+    ["c-social-sobr", "Social Básico + Sobrancelha", 40, 40],
+    ["c-degrade-sobr", "Degradê + Sobrancelha", 50, 40],
   ]},
   { cat: "Combos hidratação", itens: [
-    ["c-social-hidra", "Social + Hidratação", 50, 50],
-    ["c-tesoura-hidra", "Tesoura ou Degradê + Hidratação + Sobrancelha", 70, 75],
+    ["c-social-hidra", "Social + Hidratação", 50, 40],
+    ["c-tesoura-hidra", "Tesoura ou Degradê + Hidratação + Sobrancelha", 70, 40],
   ]},
   { cat: "Combos barba", itens: [
-    ["c-corte-barbo", "Qualquer Corte + Barboterapia", 80, 90],
-    ["c-barba-especial", "Barba Especial: Corte + Barboterapia + Hidratação + Sobrancelha", 100, 120],
+    ["c-corte-barbo", "Qualquer Corte + Barboterapia", 80, 30],
+    ["c-barba-especial", "Barba Especial: Corte + Barboterapia + Hidratação + Sobrancelha", 100, 30],
   ]},
   { cat: "Química", itens: [
     ["platinado", "Platinado Global", 100, 120],
@@ -71,7 +73,7 @@ const SERVICOS = [
     ["alinhamento", "Alinhamento", 100, 90],
     ["botox", "Botox Capilar", 90, 60],
   ]},
-].map(g => ({ cat: g.cat, itens: g.itens.map(([id, nome, preco, dur]) => ({ id, nome, preco, dur })) }));
+].map(g => ({ cat: g.cat, itens: g.itens.map(([id, nome, preco, dur]) => ({ id, nome, preco, dur, ...(g.cat === "Química" ? { whats: true } : {}) })) }));
 
 const SERV_POR_ID = Object.fromEntries(SERVICOS.flatMap(g => g.itens).map(s => [s.id, s]));
 
@@ -152,8 +154,10 @@ function semearExemplos() {
     if (!h) continue;
     CONFIG.barbeiros.forEach((b, bi) => {
       const grade = CONFIG.passo || 30, alinha = m => Math.ceil(m / grade) * grade;
-      let t = h[0] + bi * grade;
-      while (t < h[1] - 60) {
+      const mm = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : null; };
+      const ini = Math.max(h[0], mm(b.atendeDe) ?? 0), fim = Math.min(h[1], mm(b.atendeAte) ?? 1440); // respeita quem só atende parte do dia
+      let t = ini + bi * grade;
+      while (t + 40 <= fim && t < h[1] - 60) {
         if ((k * 7 + bi + i) % 3 !== 0) {
           const s = SERV_POR_ID[servs[k % servs.length]];
           ags.push({ id: "ex" + k, data: dataISO(d), inicio: t, fim: t + s.dur, barbeiro: b.id, servicos: [s.id], total: s.preco,
@@ -208,7 +212,10 @@ const Api = {
     const conflitoBl = db.bloqueios.some(b => b.data === data && b.barbeiro === barbeiroId && inicio < b.fim && fim > b.inicio);
     // folga, férias ou feriado cadastrado na Gestão (dia inteiro)
     const folga = typeof Gestao !== "undefined" && Gestao.folgaEm && Gestao.folgaEm(data, barbeiroId);
-    return conflitoAg || conflitoBl || !!folga;
+    // barbeiro que só atende parte do dia (ex.: Vinicius só de manhã): fora da faixa conta como ocupado
+    const b = CONFIG.barbeiros.find(x => x.id === barbeiroId), min = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : null; };
+    const de = b && min(b.atendeDe), ate = b && min(b.atendeAte), foraFaixa = (de != null && inicio < de) || (ate != null && fim > ate);
+    return conflitoAg || conflitoBl || !!folga || foraFaixa;
   },
   // horários livres para um barbeiro (ou qualquer um) com a duração pedida
   livres(data, barbeiroId, duracao) {

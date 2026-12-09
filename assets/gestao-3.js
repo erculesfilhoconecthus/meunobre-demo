@@ -1,9 +1,10 @@
-/* Meu Nobre · Gestão (parte 3): regras do agendamento online (08/12)
-   Sinal via Pix (opcional), cancelar/remarcar pelo cliente, folgas e feriados, bloqueio de clientes e perguntas extras. */
+/* Meu Nobre · Gestão (parte 3): regras do agendamento online (08/12; ajustes do dono em 09/12)
+   Sinal via Pix, cancelar/remarcar pelo cliente (prazo em minutos), folgas e feriados e perguntas extras.
+   O bloqueio de clientes saiu da tela a pedido do dono: a única penalidade é perder o sinal. */
 
 TITULOS.regras = "Agendamento online";
 const ABAS_REGRAS = [["sinal", "Sinal via Pix", "qr-code"], ["cliente", "Cancelar e remarcar", "calendar-sync"], ["folgas", "Folgas e feriados", "calendar-off"],
-  ["bloqueio", "Bloqueio de clientes", "user-x"], ["campos", "Perguntas no agendamento", "list-checks"]];
+  ["campos", "Perguntas no agendamento", "list-checks"]];
 
 TELAS.regras = () => {
   const aba = S.aba.regras || "sinal";
@@ -19,13 +20,14 @@ function regSinal() {
     { k: "tipoChave", l: "Tipo da chave Pix", t: "select", op: [["", "Escolha"], ["doc", "CPF ou CNPJ"], ["celular", "Celular"], ["email", "E-mail"], ["aleatoria", "Chave aleatória"]] },
     { k: "chave", l: "Chave Pix da barbearia", ph: "Como está no app do banco", dica: "O QR Code e o copia e cola são gerados a partir desta chave." },
     { k: "nome", l: "Nome do recebedor (como aparece no banco)", ph: "Ex.: BARBEARIA MEU NOBRE" }, { k: "cidade", l: "Cidade", ph: "MANAUS" },
-    { k: "prazoMin", l: "Minutos para pagar antes de liberar o horário", t: "num" }, { k: "devolverAteH", l: "Devolve o sinal se cancelar até (horas antes)", t: "num", dica: "0 = o sinal não é devolvido." }];
+    { k: "prazoMin", l: "Minutos para pagar antes de liberar o horário", t: "num" }, { k: "devolverAteMin", l: "Devolve o sinal se cancelar até (minutos antes)", t: "num", dica: "Fora desse prazo ou se faltar, o sinal fica com a barbearia. 0 = nunca devolve." }];
+  const fsV = { ...s, devolverAteMin: Gestao.prazoMin(s, "devolverAte") };
   const ex = Gestao.sinalDe(50) || (s.tipo === "%" ? 50 * s.valor / 100 : s.valor);
   const prev = pronto ? pixCopiaECola({ chave: s.chave, tipoChave: s.tipoChave, nome: s.nome, cidade: s.cidade, valor: ex, txid: "EXEMPLO" }) : "";
   return `<div class="g2"><div class="pn cartao"><h3>${ic("qr-code")} Sinal antecipado via Pix</h3>
       <p class="dica" style="margin-bottom:12px">Com o sinal ligado, o cliente reserva pelo site e paga uma parte pelo Pix. O horário fica segurado pelo prazo abaixo; sem pagamento, volta para a agenda. Na comanda, o sinal já entra como pago. Se o cliente faltar, o sinal fica com a barbearia.</p>
       ${!pronto ? `<div class="aviso" style="margin-bottom:12px">${ic("triangle-alert")}<span>Falta cadastrar a <b>chave Pix</b> e o <b>nome do recebedor</b>. Enquanto isso, o site continua sem cobrar sinal, mesmo com a opção ligada.</span></div>` : ""}
-      ${campos(fs, s)}
+      ${campos(fs, fsV)}
       <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="b ouro" data-a="regSalvarSinal">${ic("save")}Salvar</button></div></div>
     <div class="pn cartao"><h3>${ic("eye")} Como o cliente vê</h3>
       ${pronto ? `<p class="dica">Exemplo para um atendimento de ${reais(50)}: sinal de <b class="ouro">${reais(ex)}</b>. Chave usada: <b>${esc(normalizarChavePix(s.chave, s.tipoChave))}</b>.</p>
@@ -36,7 +38,7 @@ function regSinal() {
       <p class="dica" style="margin-top:12px">Na demonstração, a recepção confirma o pagamento com o botão <b>Sinal recebido</b> no cartão do atendimento. No sistema real, o Mercado Pago confirma sozinho.</p></div></div>`;
 }
 A.regSalvarSinal = () => {
-  const v = lerCampos([{ k: "ativo", t: "check" }, { k: "tipo" }, { k: "valor", t: "num" }, { k: "tipoChave" }, { k: "chave" }, { k: "nome" }, { k: "cidade" }, { k: "prazoMin", t: "num" }, { k: "devolverAteH", t: "num" }]);
+  const v = lerCampos([{ k: "ativo", t: "check" }, { k: "tipo" }, { k: "valor", t: "num" }, { k: "tipoChave" }, { k: "chave" }, { k: "nome" }, { k: "cidade" }, { k: "prazoMin", t: "num" }, { k: "devolverAteMin", t: "num" }]);
   if (!PODE("regras")) return aviso("Só o dono muda o sinal e a chave Pix.");
   if (v.valor < 0 || (v.tipo === "%" && v.valor > 100)) return aviso("Percentual entre 0 e 100.");
   if (v.chave && !v.tipoChave) return aviso("Escolha o tipo da chave Pix.");
@@ -46,27 +48,27 @@ A.regSalvarSinal = () => {
     const okK = { doc: dig.length === 11 || dig.length === 14, celular: /^\+55\d{10,11}$/.test(k), email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(k), aleatoria: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(k) }[v.tipoChave];
     if (!okK) return aviso({ doc: "CPF tem 11 dígitos e CNPJ tem 14. Confira a chave.", celular: "Celular com DDD, por exemplo (92) 98419-8224.", email: "E-mail da chave inválido.", aleatoria: "A chave aleatória tem o formato 8-4-4-4-12 (copie do app do banco)." }[v.tipoChave] || "Confira a chave Pix."); }
   if (v.ativo && (!v.chave || !v.nome)) aviso("Salvo. Para o sinal funcionar no site, cadastre a chave Pix e o nome do recebedor.");
-  Object.assign(Gestao.regras().sinal, { ...v, prazoMin: Math.max(5, Math.min(240, v.prazoMin || 30)), devolverAteH: Math.max(0, v.devolverAteH), cidade: v.cidade || "MANAUS" });
+  Object.assign(Gestao.regras().sinal, { ...v, prazoMin: Math.max(5, Math.min(240, v.prazoMin || 30)), devolverAteMin: Math.max(0, Math.min(4320, v.devolverAteMin)), cidade: v.cidade || "MANAUS" }); delete Gestao.regras().sinal.devolverAteH;
   Gestao.salvar("regras"); desenhar(); if (!(v.ativo && (!v.chave || !v.nome))) aviso(v.ativo ? "Sinal via Pix ligado ✔" : "Salvo. O site agenda sem sinal.");
 };
 
 /* ---------- 2. cancelar e remarcar pelo cliente ---------- */
 function regCliente() {
-  const c = Gestao.regras().cliente;
+  const c = { ...Gestao.regras().cliente }; c.ateMin = Gestao.prazoMin(c, "ate");
   const fs = [{ k: "cancelar", l: "O cliente pode cancelar sozinho pela área do cliente", t: "check", w: "full" }, { k: "remarcar", l: "O cliente pode remarcar sozinho (escolhe novo dia e horário no site)", t: "check", w: "full" },
-    { k: "ateH", l: "Até quantas horas antes do horário", t: "num", dica: "Depois desse prazo, só pelo WhatsApp da barbearia." }];
+    { k: "ateMin", l: "Até quantos minutos antes do horário", t: "num", dica: "Ex.: 40. Depois desse prazo, só pelo WhatsApp, e o sinal fica com a barbearia." }];
   return `<div class="pn cartao" style="max-width:720px"><h3>${ic("calendar-sync")} Cancelar e remarcar pelo cliente</h3>
     <p class="dica" style="margin-bottom:12px">Quando o cliente cancela ou remarca, o horário volta para o site na hora e quem está na <b>lista de espera</b> daquele dia ganha um aviso pronto em Mensagens automáticas.</p>
     ${campos(fs, c)}<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="b ouro" data-a="regSalvarCliente">${ic("save")}Salvar</button></div></div>`;
 }
-A.regSalvarCliente = () => { const v = lerCampos([{ k: "cancelar", t: "check" }, { k: "remarcar", t: "check" }, { k: "ateH", t: "num" }]);
-  Object.assign(Gestao.regras().cliente, { ...v, ateH: Math.max(0, Math.min(72, v.ateH)) }); Gestao.salvar("regras"); desenhar(); aviso("Regras de cancelamento salvas ✔"); };
+A.regSalvarCliente = () => { const v = lerCampos([{ k: "cancelar", t: "check" }, { k: "remarcar", t: "check" }, { k: "ateMin", t: "num" }]);
+  const r = Gestao.regras().cliente; Object.assign(r, { ...v, ateMin: Math.max(0, Math.min(4320, v.ateMin)) }); delete r.ateH; Gestao.salvar("regras"); desenhar(); aviso("Regras de cancelamento salvas ✔"); };
 
 /* ---------- 3. folgas, férias e feriados ---------- */
 function regFolgas() {
   const g = G(), hoje = hojeISO(), fs = (g.folgas || []).slice().sort((a, b) => a.de.localeCompare(b.de));
   const quem = f => f.prof ? esc(nomeProf(f.prof)) : `<span class="tag ouro">Barbearia inteira</span>`;
-  return `<div class="aviso">${ic("calendar-off")}<span>Período em que a barbearia fecha (feriado, reforma) ou um barbeiro não atende (folga, férias). Nesses dias o site não oferece horário. Agendamentos que já existiam continuam: avise o cliente.</span></div>
+  return `<div class="aviso">${ic("calendar-off")}<span><b>Para que serve:</b> avisar o site dos dias em que não tem atendimento, para nenhum cliente marcar nesse dia. Exemplos: a barbearia fecha no Natal (escolha <b>Barbearia inteira</b>) ou o Eliezer tira folga na segunda (escolha <b>Eliezer</b>; os outros continuam atendendo). Cadastre com antecedência: quem já tinha marcado continua na agenda e precisa ser avisado.</span></div>
     <div class="ferr"><span class="sp"></span><button class="b ouro" data-a="folgaNova">${ic("plus")}Nova folga ou feriado</button></div>
     <div class="cartao tw"><table class="t"><thead><tr><th>De</th><th>Até</th><th>Quem</th><th>Motivo</th><th>Agendados no período</th><th></th></tr></thead><tbody>
     ${fs.map(f => { const ags = Api.todos().filter(a => a.data >= f.de && a.data <= f.ate && (!f.prof || a.barbeiro === f.prof) && ["confirmado", "aguardando"].includes(a.status));

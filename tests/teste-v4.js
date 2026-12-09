@@ -15,10 +15,13 @@ let falhas = 0; const ok = (cond, txt, extra = '') => { console.log((cond ? 'ok 
 const g = Gestao.dados(), h = hojeISO();
 
 // equipe, grade e durações
+ok(g.profissionais.find(p => p.id === 'b0').comissao === 50 && g.profissionais.find(p => p.id === 'b0').papel === 'Barbeiro', 'Jinor como barbeiro, 50% (09/12)');
 ok(CONFIG.barbeiros.map(b => b.nome).join(',') === 'Jinor Colmenares,Eliezer Simanca,Vinicius', 'barbeiros no site', CONFIG.barbeiros.map(b => b.nome).join(','));
 ok(g.profissionais.find(p => p.id === 'b1').comissao === 60 && g.profissionais.find(p => p.id === 'b2').comissao === 50, 'comissão Eliezer 60% / Vinicius 50%');
-ok(CONFIG.passo === 30 && CONFIG.tolerancia === 5, 'grade 30 min e tolerância 5 min', `${CONFIG.passo}/${CONFIG.tolerancia}`);
-ok(['pezinho', 'sobrancelha', 'hidratacao'].every(id => SERV_POR_ID[id].dur === 10), 'pezinho, sobrancelha e hidratação com 10 min');
+ok(CONFIG.passo === 30 && CONFIG.tolerancia === 0, 'grade 30 min e sem tolerância (09/12)', `${CONFIG.passo}/${CONFIG.tolerancia}`);
+ok(['corte-degrade', 'pezinho', 'sobrancelha', 'hidratacao', 'barboterapia'].every(id => SERV_POR_ID[id].dur === 30), 'serviços com 30 min (09/12)');
+ok(['c-militar-sobr', 'c-social-sobr', 'c-degrade-sobr', 'c-social-hidra', 'c-tesoura-hidra'].every(id => SERV_POR_ID[id].dur === 40), 'combos corte + sobrancelha/hidratação com 40 min');
+ok(['platinado', 'luzes', 'selagem', 'alinhamento', 'botox', 'pigmentacao'].every(id => SERV_POR_ID[id].whats) && !SERV_POR_ID['corte-degrade'].whats, 'química é combinada no WhatsApp');
 const amanha = somaDias(h, 1), livres = Api.livres(amanha, 'b1', 30);
 ok(livres.length > 0 && livres.every(l => l.inicio % 30 === 0), 'horários livres de 30 em 30', livres.slice(0, 5).map(l => l.inicio / 60).join(' '));
 ok(Api.todos().filter(a => a.origem === 'exemplo').every(a => a.inicio % 30 === 0), 'exemplos da agenda alinhados à grade');
@@ -29,13 +32,16 @@ ok(ctx.__.VIDEOS.every(v => fs.existsSync(dir + 'estilos/' + v.arq) && fs.exists
 const f = id => g.config.formas.find(x => x.id === id);
 ok(f('debito').taxa === 1.22 && f('credito').taxa === 3.02 && f('credito12').taxa === 11.73, 'taxas 1,22 / 3,02 / 11,73');
 
-// pacotes: assinaturas desativadas, Clube Nobre 4 por 120
-const pk = g.pacotes.find(p => p.nome === 'Clube Nobre');
-ok(pk && pk.preco === 120 && pk.qtd === 4 && pk.site && pk.ativo, 'Clube Nobre 4 cortes R$ 120 no site');
+// pacotes (09/12): militar, social, degradê e tesoura, 4 pelo preço de 3, desligados até janeiro
+const pks = g.pacotes.filter(p => p.tipo === 'pacote');
+ok(pks.map(p => p.servicos).sort().join() === 'corte-degrade,corte-militar,corte-social,corte-tesoura', 'quatro pacotes: militar, social, degradê e tesoura');
+ok(pks.every(p => p.qtd === 4 && p.preco === SERV_POR_ID[p.servicos].preco * 3), '4 cortes pelo preço de 3', pks.map(p => p.nome + ' ' + p.preco).join(' | '));
+ok(pks.find(p => p.servicos === 'corte-degrade').preco === 120, 'degradê: R$ 160 vira R$ 120 (exemplo do dono)');
+ok(pks.every(p => !p.ativo && !p.site), 'pacotes desligados e fora do site até janeiro');
+const pk = pks.find(p => p.servicos === 'corte-social');
 ok(g.pacotes.filter(p => p.tipo === 'assinatura').every(p => !p.ativo && !p.site), 'assinaturas desativadas e fora do site');
 const vend = Gestao.pacotesVendidos('todos');
-ok(vend.length === 5, 'pacotes de exemplo vendidos', vend.map(v => `${v.cli.nome}:${v.usados}/${v.total} saldo ${v.saldo} ${v.situacao}`).join(' | '));
-ok(vend.every(v => v.usados + v.saldo === v.total), 'saldo + usados = total em todos');
+ok(vend.length === 0, 'demonstração sem vendas de pacote (começam em janeiro)', vend.length);
 
 // comissão: serviço, desconto, uso do pacote e venda
 const cc = ctx.__.comissaoComanda;

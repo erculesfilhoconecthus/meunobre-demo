@@ -202,12 +202,14 @@ const CAD = {
       { k: "nome", l: "Nome (aparece no site)" }, { k: "papel", l: "Função", t: "select", op: ["Barbeiro", "Proprietário", "Barbeiro júnior", "Cabeleireiro"].map(x => [x, x]) },
       { k: "especialidade", l: "Especialidade (aparece no site)", w: "full", ph: "Ex.: degradê e barba" },
       { k: "comissao", l: "Comissão sobre serviços (%)", t: "num" }, { k: "comissaoVenda", l: "Comissão sobre vendas (%)", t: "num", dica: "Produtos e pacotes que ele vender." },
+      { k: "atendeDe", l: "Atende a partir de", t: "time", dica: "Vazio = desde a abertura." }, { k: "atendeAte", l: "Atende até", t: "time", dica: "Vazio = até o fechamento. Ex.: só de manhã, até 12:00." },
       { k: "fone", l: "WhatsApp", t: "tel" }, { k: "ativo", l: "Ativo (aparece no site e na agenda)", t: "check" },
       { k: "h_ac", l: "Acesso ao app do barbeiro", t: "h4" },
       { k: "login", l: "Usuário", ph: "ex.: eliezer", dica: "Ele entra em painel.html com usuário e senha." }, { k: "senha", l: "Senha", t: "password", ph: "mínimo 4 caracteres", dica: "Em branco: mantém a senha atual." }],
     novo: () => ({ id: uid("b"), nome: "", papel: "Barbeiro", especialidade: "", comissao: G().config.comissaoPadrao, comissaoVenda: G().config.comissaoVendaPadrao ?? 10, foto: "", fone: "", ativo: true }),
     form: o => { const u = Gestao.usuarioDoProf(o.id); return { ...o, login: u ? u.login : "", senha: "" }; },
     validar: (v, o) => { if (v.comissao < 0 || v.comissao > 100 || v.comissaoVenda < 0 || v.comissaoVenda > 100) return "Comissão entre 0 e 100%.";
+      if (v.atendeDe && v.atendeAte && v.atendeAte <= v.atendeDe) return "O horário final do atendimento precisa ser depois do inicial.";
       const u = Gestao.usuarioDoProf(o.id);
       if (v.login || v.senha) { const login = (v.login || "").trim().toLowerCase();
         if (!/^[a-z0-9._-]{3,}$/.test(login)) return "Usuário do app: pelo menos 3 letras ou números, sem espaço.";
@@ -223,7 +225,7 @@ const CAD = {
         ["Comissão serviços", p => (p.comissao || 0) + "%", "n"], ["Comissão vendas", p => (p.comissaoVenda || 0) + "%", "n"], ["Atend. 30 dias", p => cs.filter(c => c.profissional === p.id).length, "n"], ["Faturou 30 dias", p => reais(cs.filter(c => c.profissional === p.id).reduce((t, c) => t + c.total, 0)), "n"],
         ["Login do app", p => { const u = Gestao.usuarioDoProf(p.id); return u ? `<span class="tag ${u.ativo ? "verde" : ""}">${esc(u.login)}</span>` : `<span class="tag verm">sem acesso</span>`; }],
         ["Avaliação", p => { const l = G().avaliacoes.filter(a => a.profissional === p.id); return l.length ? (l.reduce((t, a) => t + a.nota, 0) / l.length).toFixed(1).replace(".", ",") + " ★" : "—"; }, "n"], ["Ativo", p => SIM(p.ativo)]]; },
-    depois: () => { CONFIG.barbeiros = G().profissionais.filter(p => p.ativo).map(p => ({ id: p.id, nome: p.nome, papel: p.papel, especialidade: p.especialidade, foto: p.foto || "" })); },
+    depois: () => { CONFIG.barbeiros = G().profissionais.filter(p => p.ativo).map(p => ({ id: p.id, nome: p.nome, papel: p.papel, especialidade: p.especialidade, foto: p.foto || "", atendeDe: p.atendeDe || "", atendeAte: p.atendeAte || "" })); },
     excluir: p => G().comandas.some(c => c.profissional === p.id) ? "Este profissional tem histórico. Desmarque “Ativo” em vez de excluir." : null },
   servicos: { nome: "serviço", lista: () => Object.values(SERV_POR_ID),
     campos: [{ k: "nome", l: "Nome", w: "full" }, { k: "cat", l: "Categoria", lista: "catServ" }, { k: "preco", l: "Preço (R$)", t: "money" }, { k: "dur", l: "Duração (min)", t: "num" },
