@@ -29,6 +29,7 @@ const MENU = [
   ["espera", "Lista de espera", "hourglass", "atendimentos"],
   ["historico", "Histórico", "history", "atendimentos"],
   ["Financeiro"],
+  ["lucro", "Lucro", "piggy-bank", "financeiro"],
   ["caixa", "Livro caixa", "wallet", "financeiro"],
   ["pagar", "Contas a pagar", "arrow-up-from-line", "financeiro"],
   ["receber", "Contas a receber", "arrow-down-to-line", "financeiro"],
@@ -224,7 +225,11 @@ TELAS.inicio = () => {
   ].filter(Boolean);
   const top = {}; cs30.forEach(c => c.itens.filter(x => x.tipo === "s").forEach(x => top[x.nome] = (top[x.nome] || 0) + x.qtd));
   const porProf = g.profissionais.map(p => ({ n: p.nome, v: cs30.filter(c => c.profissional === p.id).reduce((t, c) => t + c.total, 0) }));
-  return `
+  const lm = PODE("financeiro") ? Gestao.resultadoPeriodo(hoje.slice(0, 8) + "01", hoje) : null;
+  return `${lm ? `<a class="luc-mini cartao" href="#/lucro"><span class="t">${ic("piggy-bank")} Lucro de ${MESES[+hoje.slice(5, 7) - 1]} até hoje</span>
+    <span><small>Faturamento</small><b>${reais(lm.bruta - lm.desc)}</b></span><span><small>Comissões</small><b>${reais(lm.com)}</b></span>
+    <span><small>Despesas</small><b>${reais(lm.totDesp + lm.taxas)}</b></span><span><small>Produtos</small><b>${reais(lm.cmv)}</b></span>
+    <span class="l ${lm.lucro >= 0 ? "bom" : "ruim"}"><small>Lucro</small><b>${reais(lm.lucro)}</b></span>${ic("chevron-right")}</a>` : ""}
   <div class="kpis">
     ${kpi("Faturado hoje", reais(fatHoje), `${fechadasHoje.length} comandas fechadas`, "bom")}
     ${kpi("Agenda de hoje", ags.filter(a => a.status !== "faltou").length, `previsto ${reais(previsto)}`)}
@@ -833,11 +838,63 @@ TELAS.resultado = () => {
     ${linha("= Receita líquida", r.liquida, "ouro")}
     ${linha("(−) Custo dos produtos vendidos", -r.cmv)}${linha("(−) Comissões", -r.com)}
     ${Object.entries(r.desp).map(([k, v]) => linha("(−) " + k, -v)).join("")}
-    ${linha("= Lucro do mês", r.lucro, "ouro")}${linha("(−) Retirada do dono", -r.retirada)}${linha("= Sobra no caixa", r.sobra, "ouro")}
+    ${linha("= Lucro do mês", r.lucro, "ouro")}${r.compras ? `<tr><td colspan="3" class="dica">Compras de mercadoria no mês: ${reais(r.compras)} (não entram no lucro; entra o custo do que foi vendido)</td></tr>` : ""}${linha("(−) Retirada do dono", -r.retirada)}${linha("= Sobra no caixa", r.sobra, "ouro")}
   </tbody></table></div>
   <div class="pn cartao"><h3>${ic("credit-card")} Como os clientes pagaram</h3>${hbar(g.config.formas.map(f => ({ n: f.nome, v: formas[f.id] || 0 })))}
     <h3 style="margin-top:18px">${ic("chart-column")} Faturamento por dia</h3>${barras(dias, (d, i) => (i + 1) % 5 === 1 ? String(i + 1) : "")}</div></div>`;
 };
+
+/* ================================================================= LUCRO (relatório fácil, pedido do dono 09/12)
+   Faturamento total − comissões − despesas − reposição de produtos = lucro da barbearia. */
+function periodoLucro() {
+  const F = S.filtro, hoje = hojeISO(), k = F.lucP || "mes", d = parseISO(hoje);
+  if (k === "hoje") return { k, de: hoje, ate: hoje, t: "Hoje" };
+  if (k === "semana") { const ini = somaDias(hoje, -((d.getDay() + 6) % 7)); return { k, de: ini, ate: hoje, t: "Esta semana (desde segunda)" }; }
+  if (k === "passado") { const m = mesAnterior(); return { k, de: m + "-01", ate: m + "-31", t: mesNome(m) }; }
+  if (k === "datas") { const de = F.lucDe || hoje.slice(0, 8) + "01", ate = F.lucAte || hoje; return { k, de: de <= ate ? de : ate, ate: de <= ate ? ate : de, t: `${dBR(de <= ate ? de : ate)} a ${dBR(de <= ate ? ate : de)}` }; }
+  return { k: "mes", de: hoje.slice(0, 8) + "01", ate: hoje, t: mesNome(hoje.slice(0, 7)) + " (até hoje)" };
+}
+TELAS.lucro = () => {
+  const p = periodoLucro(), r = Gestao.resultadoPeriodo(p.de, p.ate);
+  const fat = r2(r.bruta - r.desc), despesas = r2(r.totDesp + r.taxas), pct = v => fat > 0 ? Math.round(v / fat * 100) : 0;
+  const caixa = (rot, v, sub, cls = "") => `<div class="luc-box ${cls}"><small>${rot}</small><b>${reais(v)}</b><span>${sub}</span></div>`;
+  const ativos = r.porProf.filter(x => x.atend || x.comissao);
+  const despLin = [...Object.entries(r.desp), ["Taxas da maquininha", r.taxas]].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const base = Math.max(fat, r.com + despesas + r.cmv); // com prejuízo, os custos passam do faturamento: a barra usa o total deles
+  const parte = (v, cor, t) => v > 0 && base > 0 ? `<i style="width:${Math.max(0, v / base * 100)}%;background:${cor}" title="${t}: ${reais(v)}"></i>` : "";
+  return `<div class="ferr"><div class="abas">${[["hoje", "Hoje"], ["semana", "Esta semana"], ["mes", "Este mês"], ["passado", "Mês passado"], ["datas", "Escolher datas"]].map(([k, t]) => `<button class="${p.k === k ? "on" : ""}" data-a="lucP" data-v="${k}">${t}</button>`).join("")}</div>
+    ${p.k === "datas" ? `<input type="date" value="${esc(p.de)}" data-ch="filtroSel" data-k="lucDe"><span class="dica">até</span><input type="date" value="${esc(p.ate)}" data-ch="filtroSel" data-k="lucAte">` : ""}
+    <span class="dica">${esc(p.t)} · ${r.atend} atendimentos fechados</span></div>
+  <div class="luc-conta cartao">
+    ${caixa("Faturamento total", fat, "tudo o que os clientes pagaram", "fat")}<em>−</em>
+    ${caixa("Comissões", r.com, `${pct(r.com)}% · salário dos barbeiros`)}<em>−</em>
+    ${caixa("Despesas", despesas, `${pct(despesas)}% · contas e maquininha`)}<em>−</em>
+    ${caixa("Reposição de produtos", r.cmv, `${pct(r.cmv)}% · capital para reinvestir`)}<em>=</em>
+    ${caixa("Lucro da barbearia", r.lucro, fat > 0 ? `${pct(r.lucro)}% do faturamento` : "sem vendas no período", r.lucro >= 0 ? "lucro bom" : "lucro ruim")}
+  </div>
+  ${fat > 0 ? `<div class="pn cartao"><h3>${ic("coins")} De cada ${reais(100)} que entram</h3>
+    <div class="luc-barra">${parte(r.com, "#c9a227", "Comissões")}${parte(despesas, "#b0573f", "Despesas")}${parte(r.cmv, "#5f7fa8", "Reposição de produtos")}${parte(Math.max(0, r.lucro), "#4caf7d", "Lucro")}</div>
+    <div class="luc-leg"><span><i style="background:#c9a227"></i>Comissões ${reais(pct(r.com))}</span><span><i style="background:#b0573f"></i>Despesas ${reais(pct(despesas))}</span><span><i style="background:#5f7fa8"></i>Produtos ${reais(pct(r.cmv))}</span><span><i style="background:#4caf7d"></i>Lucro ${reais(Math.max(0, pct(r.lucro)))}</span></div></div>` : ""}
+  <div class="g3">
+    <div class="pn cartao"><h3>${ic("users")} Comissões por barbeiro <a class="d" href="#/comissoes">detalhes</a></h3>
+      <table class="t"><thead><tr><th>Barbeiro</th><th class="n">Atend.</th><th class="n">Comissão</th></tr></thead><tbody>
+      ${ativos.map(x => `<tr><td><b>${esc(x.nome)}</b><div class="dica">${x.pct}% serviços · ${x.pctVenda}% vendas</div></td><td class="n">${x.atend}</td><td class="n">${reais(x.comissao)}</td></tr>`).join("") || vazio("Nenhum atendimento no período.", 3)}
+      ${ativos.length ? `<tr class="ouro"><td><b>Total</b></td><td class="n">${r.atend}</td><td class="n"><b>${reais(r.com)}</b></td></tr>` : ""}</tbody></table></div>
+    <div class="pn cartao"><h3>${ic("receipt")} Despesas <a class="d" href="#/pagar">contas a pagar</a></h3>
+      <table class="t"><tbody>${despLin.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${reais(v)}</td></tr>`).join("") || vazio("Nenhuma despesa no período.", 2)}
+      ${despLin.length ? `<tr class="ouro"><td><b>Total</b></td><td class="n"><b>${reais(despesas)}</b></td></tr>` : ""}</tbody></table>
+      <p class="dica" style="margin-top:8px">Contas com vencimento no período${r.compras ? `. Compras de mercadoria (${reais(r.compras)}) não entram aqui: o que conta é a reposição do que foi vendido` : ""}.</p></div>
+    <div class="pn cartao"><h3>${ic("package")} Produtos vendidos</h3>
+      <table class="t"><tbody>
+        <tr><td>Vendido</td><td class="n">${reais(r.produtos.vendido)}</td></tr>
+        <tr><td>(−) Comissão do barbeiro que vendeu</td><td class="n">${reais(r.produtos.comissao)}</td></tr>
+        <tr><td>(−) Capital para repor o estoque <span class="dica">custo do produto</span></td><td class="n">${reais(r.produtos.capital)}</td></tr>
+        <tr class="ouro"><td><b>= Fica para a barbearia</b></td><td class="n"><b>${reais(r.produtos.sobra)}</b></td></tr></tbody></table>
+      <p class="dica" style="margin-top:8px">Separe o valor do capital para comprar os produtos de novo.</p></div>
+  </div>
+  ${r.retirada ? `<p class="dica">Retirada do dono lançada no período: ${reais(r.retirada)} (não entra no lucro acima).</p>` : ""}`;
+};
+A.lucP = d => { S.filtro.lucP = d.v; desenhar(); };
 
 /* ---------------- tempo real: site, app do barbeiro e outras abas ---------------- */
 function bip() {

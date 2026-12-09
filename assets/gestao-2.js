@@ -231,6 +231,7 @@ const CAD = {
     campos: [{ k: "nome", l: "Nome", w: "full" }, { k: "cat", l: "Categoria", lista: "catServ" }, { k: "preco", l: "Preço (R$)", t: "money" }, { k: "dur", l: "Duração (min)", t: "num" },
       { k: "ativo", l: "Ativo (aparece no site e na comanda)", t: "check" }],
     novo: () => ({ id: "x-" + Date.now().toString(36), nome: "", cat: "Cortes", preco: 0, dur: 30, ativo: true, novo: true }),
+    botoes: `<button class="b" data-a="temposServ">${ic("timer")}Tempo de cada serviço</button>`,
     extraForm: () => `<datalist id="catServ">${[...new Set(Object.values(SERV_POR_ID).map(s => s.cat))].map(c => `<option value="${esc(c)}">`).join("")}</datalist><p class="dica" style="margin-top:10px">Preço e duração mudam no site na hora. A duração define o tamanho do horário na agenda.</p>`,
     salvar: (o, v) => { const g = G(); v.ativo = v.ativo !== false;
       if (o.novo) { delete o.novo; Object.assign(o, v); g.servicosExtra.push(o); SERV_POR_ID[o.id] = o; }
@@ -312,6 +313,26 @@ A.exportar = () => { const st = Gestao.stats(), linhas = [["Nome", "WhatsApp", "
   baixar("clientes-meu-nobre.csv", "﻿" + linhas.map(l => l.map(x => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n"), "text/csv"); };
 function baixar(nome, txt, tipo) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
+/* ================================================================= TEMPO DOS SERVIÇOS: todos numa tela só (pedido do dono 09/12) */
+const TEMPOS = [10, 15, 20, 30, 40, 45, 50, 60, 75, 90, 120, 150, 180, 240];
+A.temposServ = () => {
+  if (!PODE("cadastros")) return aviso("Sem permissão para mudar os serviços.");
+  const lista = Object.values(SERV_POR_ID).slice().sort((a, b) => (a.cat || "").localeCompare(b.cat || "") || a.nome.localeCompare(b.nome));
+  const opc = v => [...new Set([...TEMPOS, v])].sort((a, b) => a - b).map(m => `<option value="${m}" ${m === v ? "selected" : ""}>${m} min</option>`).join("");
+  modal({ titulo: "Tempo de cada serviço", larga: true, html: `<p class="dica" style="margin-bottom:10px">O tempo define o tamanho do horário na agenda e no site. Mudou aqui, vale na hora para os próximos agendamentos (os já marcados não mudam).</p>
+    <div class="ferr"><input placeholder="Buscar serviço…" data-filtra="tb_tempos" style="width:240px"><span class="sp"></span><span class="dica">Todos de uma vez:</span>
+      <button class="b p" data-a="temposTodos" data-v="30">30 min</button><button class="b p" data-a="temposTodos" data-v="40">40 min</button></div>
+    <div class="tw" style="max-height:55vh;overflow:auto"><table class="t" id="tb_tempos"><thead><tr><th>Serviço</th><th>Categoria</th><th>Tempo</th></tr></thead><tbody>
+    ${lista.map(sv => `<tr><td><b>${esc(sv.nome)}</b>${sv.partes ? ' <span class="tag ouro">combo</span>' : ""}${sv.whats ? ' <span class="tag az">combina no WhatsApp</span>' : ""}${sv.ativo === false ? ' <span class="tag">inativo</span>' : ""}</td>
+      <td><span class="tag">${esc(sv.cat || "")}</span></td><td><select data-tempo="${esc(sv.id)}">${opc(+sv.dur || 30)}</select></td></tr>`).join("")}</tbody></table></div>`,
+    botoes: [{ t: "Cancelar", a: fechar }, { t: "Salvar tempos", cls: "ouro", a: () => {
+      const g = G(); let n = 0;
+      document.querySelectorAll("[data-tempo]").forEach(el => { const sv = SERV_POR_ID[el.dataset.tempo], m = +el.value; if (!sv || !(m >= 5 && m <= 480) || m === +sv.dur) return;
+        sv.dur = m; n++; if (!g.servicosExtra.includes(sv)) g.servicos[sv.id] = { ...(g.servicos[sv.id] || {}), dur: m }; });
+      Gestao.salvar("servicos"); fechar(); desenhar(); aviso(n ? `${n} tempo(s) atualizado(s) ✔` : "Nenhum tempo mudou."); } }] });
+};
+A.temposTodos = d => document.querySelectorAll("#tb_tempos tbody tr").forEach(tr => { if (tr.style.display === "none") return; const el = tr.querySelector("[data-tempo]"); if (el) el.value = d.v; });
+
 /* ================================================================= CLUBE NOBRE: controle de uso dos pacotes */
 function avulsoPacote(p) { const ids = (p.servicos || "").split(",").filter(id => SERV_POR_ID[id]); if (!ids.length || p.tipo !== "pacote") return 0;
   return Math.min(...ids.map(id => SERV_POR_ID[id].preco)) * p.qtd; }
@@ -319,7 +340,13 @@ function painelPacotes() {
   const g = G(), f = S.filtro.pacF || "ativos", lista = Gestao.pacotesVendidos(f), todos = Gestao.pacotesVendidos("todos"), mes = hojeISO().slice(0, 7);
   const ativos = todos.filter(x => x.situacao === "Ativo"), vence7 = ativos.filter(x => x.venc <= somaDias(hojeISO(), 7));
   const usosMes = todos.reduce((t, x) => t + (x.usos || []).filter(u => u.data.slice(0, 7) === mes).length, 0);
-  return `<div class="kpis">${kpi("Pacotes ativos", ativos.length, `${ativos.reduce((t, x) => t + x.saldo, 0)} sessões a usar`)}${kpi("Vendidos no mês", todos.filter(x => x.data.slice(0, 7) === mes).length, reais(todos.filter(x => x.data.slice(0, 7) === mes).reduce((t, x) => t + (x.valor || x.pk.preco || 0), 0)))}
+  const vendaveis = g.pacotes.filter(p => p.tipo === "pacote"), ligados = vendaveis.filter(p => p.ativo && p.site);
+  const chave = `<div class="pn cartao pac-chave" style="margin-bottom:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-color:${ligados.length ? "#2f5a44" : "var(--ouro3)"}">
+    <span style="font-size:1.6rem">${ligados.length ? "🟢" : "⏸️"}</span>
+    <div style="flex:1;min-width:220px"><b>${ligados.length ? `Pacotes LIGADOS: ${ligados.length} à venda no site e no balcão` : "Pacotes DESLIGADOS: não aparecem no site e não são vendidos"}</b>
+      <div class="dica">${vendaveis.map(p => esc(p.nome) + " " + reais(p.preco)).join(" · ") || "Nenhum pacote cadastrado."}</div></div>
+    ${PODE("cadastros") && vendaveis.length ? `<button class="b ${ligados.length ? "verm" : "verde"}" data-a="pacChave" data-v="${ligados.length ? "0" : "1"}">${ic("power")}${ligados.length ? "Desligar pacotes" : "Ligar pacotes"}</button>` : ""}</div>`;
+  return `${chave}<div class="kpis">${kpi("Pacotes ativos", ativos.length, `${ativos.reduce((t, x) => t + x.saldo, 0)} sessões a usar`)}${kpi("Vendidos no mês", todos.filter(x => x.data.slice(0, 7) === mes).length, reais(todos.filter(x => x.data.slice(0, 7) === mes).reduce((t, x) => t + (x.valor || x.pk.preco || 0), 0)))}
     ${kpi("Usos no mês", usosMes, "cortes feitos pelo pacote")}${kpi("Vencem em 7 dias", vence7.length, vence7.length ? "avise o cliente" : "nenhum", vence7.length ? "alerta" : "")}</div>
   <div class="pn cartao" style="margin-bottom:14px"><h3>${ic("ticket")} Controle de uso dos pacotes <span class="d">saldo, quem atendeu e quando</span></h3>
     <div class="ferr"><div class="abas">${[["ativos", "Ativos"], ["encerrados", "Usados ou vencidos"], ["todos", "Todos"]].map(([k, t]) => `<button class="${f === k ? "on" : ""}" data-a="pacF" data-v="${k}">${t}</button>`).join("")}</div>
@@ -335,6 +362,10 @@ function painelPacotes() {
   <h3 style="font-size:.92rem;margin:4px 0 10px">Pacotes à venda</h3>`;
 }
 A.pacF = d => { S.filtro.pacF = d.v; desenhar(); };
+// liga ou desliga todos os pacotes de sessões de uma vez (site + venda). Quem já comprou continua usando o saldo.
+A.pacChave = d => { if (!PODE("cadastros")) return; const liga = d.v === "1", lista = G().pacotes.filter(p => p.tipo === "pacote");
+  if (!confirm(liga ? `Ligar ${lista.length} pacote(s)? Eles aparecem no site e podem ser vendidos no balcão.` : "Desligar os pacotes? Eles saem do site e param de ser vendidos. Quem já comprou continua usando o saldo.")) return;
+  lista.forEach(p => { p.ativo = liga; p.site = liga; }); Gestao.salvar("pacotes"); desenhar(); aviso(liga ? "Pacotes ligados ✔ Já aparecem no site." : "Pacotes desligados."); };
 A.pacHist = d => { const x = Gestao.pacotesVendidos("todos").find(y => y.id === d.id); if (!x) return;
   modal({ titulo: `${esc(x.pk.nome)} · ${esc(x.cli.nome)}`, html: `<div class="kpis">${kpi("Comprado", dC(x.data), x.vendedor ? "por " + esc(nomeProf(x.vendedor)) : "")}${kpi("Usados", x.usados)}${kpi("Saldo", x.saldo > 900 ? "∞" : x.saldo)}${kpi("Vence", dC(x.venc), x.situacao)}</div>
     <table class="t"><thead><tr><th>#</th><th>Data</th><th>Hora</th><th>Serviço</th><th>Barbeiro</th><th></th></tr></thead><tbody>

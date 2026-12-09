@@ -194,6 +194,12 @@ section .lead{text-align:center;color:var(--suave);margin:10px auto 36px;max-wid
 .pix .qr svg{display:block;width:100%;height:auto}
 .pix textarea{width:100%;font:.72rem/1.35 monospace;background:var(--preto);color:var(--texto);border:1px solid var(--linha);border-radius:8px;padding:8px;resize:none}
 .pix small{display:block;color:var(--suave);font-size:.76rem;margin-top:6px}
+.pix .quem{margin-top:12px;border-top:1px solid var(--linha);padding-top:10px}
+.pix .quem h5{font-size:.95rem;color:var(--texto);margin-bottom:6px}
+.pix .quem .lin{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:.82rem;border-bottom:1px dashed var(--linha)}
+.pix .quem .lin:last-child{border-bottom:0}
+.pix .quem .lin span{color:var(--suave);flex:none}.pix .quem .lin b{text-align:right;word-break:break-word}
+.pix .quem .lin:first-of-type{flex-direction:column;gap:2px}.pix .quem .lin:first-of-type b{text-align:left}
 .dia.folga em{color:var(--suave)}
 @media(max-width:560px){.campos{grid-template-columns:1fr}}
 .confirma{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px dashed var(--linha)}
@@ -408,7 +414,7 @@ footer a{color:var(--suave)}
   <!-- A CASA -->
   <section id="casa">
     <div class="wrap casa">
-      <img class="revela" src="assets/fotos/t7.jpg" alt="Barboterapia com toalha quente na Barbearia Meu Nobre">
+      <img class="revela" src="assets/fotos/jinor-casa.jpg?v=2" alt="Barbeiro da Meu Nobre no salão da barbearia">
       <div class="revela">
         <div class="sobre-titulo" style="justify-content:flex-start">A barbearia</div>
         <h2>Aqui todo cliente é tratado como nobre</h2>
@@ -733,7 +739,7 @@ function renderTudo() {
   const card = (b, livres) => {
     const fol = b.id !== "qualquer" && Gestao.folgaEm(estado.data, b.id);
     const prox = livres.length ? `<small class="livre">● ${livres.length} horários · 1º às ${hhmm(livres[0].inicio)}</small>` : `<small>${fol ? "De folga neste dia" : "Agenda cheia neste dia"}</small>`;
-    const ft = fotoSegura(b.foto), av = b.id === "qualquer" ? "★" : ft ? `<img src="${ft}" alt="Foto de ${escH(b.nome)}">` : escH(b.nome.split(" ").map(p => p[0]).join("").slice(0, 2));
+    const ft = fotoSegura(b.foto), av = b.id === "qualquer" ? `<img src="assets/logo.jpg" alt="Barbearia Meu Nobre">` : ft ? `<img src="${ft}" alt="Foto de ${escH(b.nome)}">` : escH(b.nome.split(" ").map(p => p[0]).join("").slice(0, 2));
     return `<button class="barb cartao ${estado.barbeiro === b.id ? "on" : ""}" data-b="${b.id}" ${livres.length ? "" : "disabled"}>
       <span class="av ${b.id === "qualquer" ? "todos" : ""}">${av}</span><span><b>${escH(b.nome)}</b>${b.especialidade ? `<span class="esp">${escH(b.especialidade)}</span>` : ""}${prox}</span></button>`;
   };
@@ -828,7 +834,8 @@ function blocoPix(ag) {
     <small>Ou copie o código e cole no app do banco (Pix copia e cola):</small>
     <textarea id="pixCod" rows="3" readonly>${escH(ag.sinal.pix)}</textarea>
     <button class="btn btn-ouro" id="pixCopiar" style="width:100%;margin-top:8px">Copiar código Pix</button>
-    <small>Recebedor: ${escH(s.nome)}. Depois de pagar, envie o comprovante no WhatsApp abaixo.</small></div>`;
+    <div class="quem"><h5>Quem vai receber</h5>${quemRecebe(s).map(([k, v]) => `<div class="lin"><span>${escH(k)}</span><b>${escH(v)}</b></div>`).join("")}</div>
+    <small>Confira esses dados no app do banco antes de pagar. Depois de pagar, envie o comprovante no WhatsApp abaixo.</small></div>`;
 }
 document.addEventListener("click", async e => { if (e.target.id !== "pixCopiar") return; try { await navigator.clipboard.writeText($("pixCod").value); aviso("Código Pix copiado ✔ Cole no app do seu banco."); } catch { $("pixCod").select(); } });
 

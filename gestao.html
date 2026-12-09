@@ -124,6 +124,20 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
 .hbar .tr{grid-column:1/-1;height:6px;background:#221d14;border-radius:4px;overflow:hidden;margin-bottom:6px}
 .hbar .tr i{display:block;height:100%;background:var(--ouro);border-radius:4px}
 .hbar .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ouro2)}
+/* Lucro: conta simples faturamento − comissões − despesas − produtos = lucro */
+.luc-conta{display:flex;align-items:stretch;gap:8px;padding:16px;margin-bottom:14px;flex-wrap:wrap}
+.luc-conta em{font-style:normal;align-self:center;font-size:1.5rem;color:var(--suave);font-weight:300}
+.luc-box{flex:1 1 150px;padding:10px 12px;border-radius:10px;background:#16130d;border:1px solid var(--linha)}
+.luc-box small{display:block;color:var(--suave);font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;font-weight:600}
+.luc-box b{display:block;font-size:1.35rem;margin:3px 0;font-variant-numeric:tabular-nums;color:var(--texto)}
+.luc-box span{font-size:.74rem;color:var(--suave)}
+.luc-box.fat b{color:var(--ouro2)}.luc-box.lucro{border-color:var(--ouro3)}.luc-box.bom b{color:#7fd6a6}.luc-box.ruim b{color:var(--vermelho)}
+.luc-barra{display:flex;height:16px;border-radius:8px;overflow:hidden;background:#221d14;margin:6px 0 10px}.luc-barra i{display:block;height:100%}
+.luc-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--suave)}.luc-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.luc-mini{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px;text-decoration:none;color:inherit;border-color:var(--ouro3)}
+.luc-mini .t{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ouro2);margin-right:auto}
+.luc-mini small{display:block;color:var(--suave);font-size:.66rem;text-transform:uppercase;letter-spacing:.08em}
+.luc-mini b{font-variant-numeric:tabular-nums}.luc-mini .l.bom b{color:#7fd6a6}.luc-mini .l.ruim b{color:var(--vermelho)}
 /* kanban de atendimentos */
 .kanban{display:grid;grid-template-columns:repeat(6,minmax(172px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
 .col{background:#110f0b;border:1px solid var(--linha);border-radius:12px;padding:9px;min-height:360px}
@@ -249,7 +263,7 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
 </style>
 </head>
 <body>
-<div class="faixa-demo">Demonstração do sistema do dono · usuário <b>dono</b> senha <b>9999</b> (ou <b>recepcao</b> / <b>1234</b>) · <a href="index.html" target="_blank">abrir o site do cliente</a> · <a href="painel.html" target="_blank">app do barbeiro</a> (eliezer / 1111 · vinicius / 2222) · <a href="cliente.html" target="_blank">área do cliente</a></div>
+<div class="faixa-demo">Demonstração do sistema do dono · usuário <b>dono</b> senha <b>9999</b> (ou <b>recepcao</b> / <b>1234</b>) · <a href="index.html" target="_blank">abrir o site do cliente</a> · <a href="painel.html" target="_blank">app do barbeiro</a> (jinor / 3333 · eliezer / 1111 · vinicius / 2222) · <a href="cliente.html" target="_blank">área do cliente</a></div>
 
 <div id="login"><div class="cartao">
   <img src="assets/logo.jpg" alt="Meu Nobre">

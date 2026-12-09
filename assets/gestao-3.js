@@ -19,7 +19,9 @@ function regSinal() {
     { k: "tipo", l: "Tipo do sinal", t: "select", op: [["%", "Percentual do total"], ["R$", "Valor fixo (R$)"]] }, { k: "valor", l: "Valor (% ou R$)", t: "num" },
     { k: "tipoChave", l: "Tipo da chave Pix", t: "select", op: [["", "Escolha"], ["doc", "CPF ou CNPJ"], ["celular", "Celular"], ["email", "E-mail"], ["aleatoria", "Chave aleatória"]] },
     { k: "chave", l: "Chave Pix da barbearia", ph: "Como está no app do banco", dica: "O QR Code e o copia e cola são gerados a partir desta chave." },
-    { k: "nome", l: "Nome do recebedor (como aparece no banco)", ph: "Ex.: BARBEARIA MEU NOBRE" }, { k: "cidade", l: "Cidade", ph: "MANAUS" },
+    { k: "nome", l: "Nome no QR Code (até 25 letras)", ph: "Ex.: BARBEARIA MEU NOBRE" }, { k: "cidade", l: "Cidade", ph: "MANAUS" },
+    { k: "titular", l: "Quem vai receber: nome do titular", ph: "Como aparece no comprovante do banco", w: "full", dica: "Aparece no site junto do QR Code, para o cliente conferir antes de pagar." },
+    { k: "doc", l: "CPF/CNPJ do titular", ph: "00.000.000/0000-00" }, { k: "instituicao", l: "Banco (instituição)", ph: "Ex.: Bco C6 S.A." },
     { k: "prazoMin", l: "Minutos para pagar antes de liberar o horário", t: "num" }, { k: "devolverAteMin", l: "Devolve o sinal se cancelar até (minutos antes)", t: "num", dica: "Fora desse prazo ou se faltar, o sinal fica com a barbearia. 0 = nunca devolve." }];
   const fsV = { ...s, devolverAteMin: Gestao.prazoMin(s, "devolverAte") };
   const ex = Gestao.sinalDe(50) || (s.tipo === "%" ? 50 * s.valor / 100 : s.valor);
@@ -32,13 +34,14 @@ function regSinal() {
     <div class="pn cartao"><h3>${ic("eye")} Como o cliente vê</h3>
       ${pronto ? `<p class="dica">Exemplo para um atendimento de ${reais(50)}: sinal de <b class="ouro">${reais(ex)}</b>. Chave usada: <b>${esc(normalizarChavePix(s.chave, s.tipoChave))}</b>.</p>
         <div style="background:#fff;border-radius:10px;padding:8px;width:200px;margin:12px auto">${qrSvg(prev)}</div>
+        <table class="t" style="margin-bottom:10px"><thead><tr><th colspan="2">Quem vai receber</th></tr></thead><tbody>${quemRecebe(s).map(([k, v]) => `<tr><td class="sub">${esc(k)}</td><td class="n"><b>${esc(v)}</b></td></tr>`).join("")}</tbody></table>
         <textarea readonly rows="4" style="width:100%;font:.72rem monospace">${esc(prev)}</textarea>
         <p class="dica" style="margin-top:8px">Teste: leia o QR Code com o app do banco e confira o nome e o valor. <b>Não precisa pagar.</b></p>`
       : `<p class="dica">O QR Code de exemplo aparece aqui depois que a chave Pix for cadastrada.</p>`}
       <p class="dica" style="margin-top:12px">Na demonstração, a recepção confirma o pagamento com o botão <b>Sinal recebido</b> no cartão do atendimento. No sistema real, o Mercado Pago confirma sozinho.</p></div></div>`;
 }
 A.regSalvarSinal = () => {
-  const v = lerCampos([{ k: "ativo", t: "check" }, { k: "tipo" }, { k: "valor", t: "num" }, { k: "tipoChave" }, { k: "chave" }, { k: "nome" }, { k: "cidade" }, { k: "prazoMin", t: "num" }, { k: "devolverAteMin", t: "num" }]);
+  const v = lerCampos([{ k: "ativo", t: "check" }, { k: "tipo" }, { k: "valor", t: "num" }, { k: "tipoChave" }, { k: "chave" }, { k: "nome" }, { k: "cidade" }, { k: "titular" }, { k: "doc" }, { k: "instituicao" }, { k: "prazoMin", t: "num" }, { k: "devolverAteMin", t: "num" }]);
   if (!PODE("regras")) return aviso("Só o dono muda o sinal e a chave Pix.");
   if (v.valor < 0 || (v.tipo === "%" && v.valor > 100)) return aviso("Percentual entre 0 e 100.");
   if (v.chave && !v.tipoChave) return aviso("Escolha o tipo da chave Pix.");
