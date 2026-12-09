@@ -606,7 +606,8 @@ TELAS.comandas = () => {
   </tbody></table></div>`;
 };
 A.aba = d => { S.aba[d.t] = d.v; desenhar(); };
-A.filtroData = (d, el) => { S.filtro[d.k] = el.value; desenhar(); };
+A.filtroData = (d, el) => { S.filtro[d.k] = el.value; if (d.k[0] === "h") S.filtro.hPag = 1; desenhar(); };
+const POR_PAG = 25;
 
 /* ================================================================= LISTA DE ESPERA */
 TELAS.espera = () => {
@@ -634,16 +635,31 @@ TELAS.historico = () => {
   const perd = Api.todos().filter(a => ["faltou", "cancelado"].includes(a.status) && a.data >= de && a.data <= ate && (!pf || a.barbeiro === pf) && (!q || a.cliente.toLowerCase().includes(q)))
     .map(a => ({ data: a.data, hora: a.inicio, cliente: a.cliente, prof: a.barbeiro, servicos: servNomes(a.servicos), valor: 0, pg: "—", origem: a.origem, st: a.status }));
   const linhas = [...fech, ...perd].sort((a, b) => b.data.localeCompare(a.data) || b.hora - a.hora);
+  const pg = Math.min(Math.max(1, S.filtro.hPag || 1), Math.max(1, Math.ceil(linhas.length / POR_PAG)));
   return `<div class="ferr"><span class="dica">de</span><input type="date" value="${de}" data-ch="filtroData" data-k="hDe"><span class="dica">até</span><input type="date" value="${ate}" data-ch="filtroData" data-k="hAte">
     <select data-ch="filtroSel" data-k="hProf"><option value="">Todos os profissionais</option>${g.profissionais.map(p => `<option value="${p.id}" ${pf === p.id ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select>
     <input placeholder="Cliente" value="${esc(S.filtro.hQ || "")}" data-ch="filtroSel" data-k="hQ"></div>
   <div class="kpis">${kpi("Atendimentos", fech.length)}${kpi("Faturado", reais(fech.reduce((t, x) => t + x.valor, 0)))}${kpi("Ticket médio", reais(fech.length ? fech.reduce((t, x) => t + x.valor, 0) / fech.length : 0))}${kpi("Faltas e cancelamentos", perd.length, "", perd.length ? "alerta" : "")}</div>
+  ${linhas.length > POR_PAG ? paginas(linhas.length, pg, "hPag") : ""}
   <div class="cartao tw"><table class="t"><thead><tr><th>Data</th><th>Cliente</th><th>Profissional</th><th>Serviços / itens</th><th>Pagamento</th><th>Origem</th><th>Status</th><th class="n">Valor</th></tr></thead><tbody>
-  ${linhas.slice(0, 400).map(x => `<tr ${x.id ? `class="clic" data-a="ver-comanda" data-id="${x.id}"` : ""}><td>${dC(x.data)} ${hhmm(x.hora)}</td><td>${esc(x.cliente)}</td><td>${esc(nomeProf(x.prof))}</td><td class="sub">${esc(x.servicos)}</td><td>${esc(x.pg)}</td>
+  ${linhas.slice((pg - 1) * POR_PAG, pg * POR_PAG).map(x => `<tr ${x.id ? `class="clic" data-a="ver-comanda" data-id="${x.id}"` : ""}><td>${dC(x.data)} ${hhmm(x.hora)}</td><td>${esc(x.cliente)}</td><td>${esc(nomeProf(x.prof))}</td><td class="sub">${esc(x.servicos)}</td><td>${esc(x.pg)}</td>
     <td>${x.origem === "site" ? `<span class="tag ouro">site</span>` : x.origem === "balcao" ? `<span class="tag az">balcão</span>` : `<span class="tag">${esc(x.origem === "exemplo" ? "agenda" : x.origem)}</span>`}</td><td>${stChip(x.st)}</td><td class="n">${x.valor ? reais(x.valor) : "—"}</td></tr>`).join("") || vazio("Nada no período.")}
-  </tbody></table></div>${linhas.length > 400 ? `<p class="dica" style="margin-top:8px">Mostrando 400 de ${linhas.length}. Diminua o período.</p>` : ""}`;
+  </tbody></table></div>${paginas(linhas.length, pg, "hPag")}`;
 };
-A.filtroSel = (d, el) => { S.filtro[d.k] = el.value; desenhar(); };
+A.filtroSel = (d, el) => { S.filtro[d.k] = el.value; if (d.k[0] === "h") S.filtro.hPag = 1; desenhar(); };
+/* paginação: barra com primeira, anterior, números, próxima e última */
+function paginas(total, pg, chave) {
+  const n = Math.ceil(total / POR_PAG);
+  if (n <= 1) return total ? `<p class="dica pags-info">${total} registro(s)</p>` : "";
+  const ini = Math.max(1, Math.min(pg - 2, n - 4)), nums = [];
+  for (let i = ini; i <= Math.min(n, ini + 4); i++) nums.push(i);
+  const bt = (p, t, extra = "") => `<button class="b p ${p === pg && !extra ? "on" : ""}" data-a="pag" data-k="${chave}" data-p="${p}" ${extra}>${t}</button>`;
+  return `<div class="pags"><span class="dica">${(pg - 1) * POR_PAG + 1}–${Math.min(pg * POR_PAG, total)} de ${total}</span><span class="sp"></span>
+    ${bt(1, ic("chevrons-left"), pg === 1 ? "disabled" : "data-x")}${bt(Math.max(1, pg - 1), ic("chevron-left"), pg === 1 ? "disabled" : "data-x")}
+    ${nums.map(i => bt(i, i)).join("")}
+    ${bt(Math.min(n, pg + 1), ic("chevron-right"), pg === n ? "disabled" : "data-x")}${bt(n, ic("chevrons-right"), pg === n ? "disabled" : "data-x")}</div>`;
+}
+A.pag = d => { S.filtro[d.k] = +d.p; desenhar(); scrollTo({ top: 0, behavior: "smooth" }); };
 
 /* ================================================================= LIVRO CAIXA */
 TELAS.caixa = () => {
