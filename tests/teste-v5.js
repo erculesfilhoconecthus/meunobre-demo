@@ -16,7 +16,7 @@ const g = Gestao.dados(), h = hojeISO(), amanha = somaDias(h, 1), depois = somaD
 const livre = (data, b, dur = 30) => Api.livres(data, b, dur)[0];
 
 // equipe nova
-ok(CONFIG.barbeiros.map(b => b.nome).join(',') === 'Jinor Colmenares,Eliezer Simanca,Vinicius', 'equipe Jinor, Eliezer, Vinicius');
+ok(CONFIG.barbeiros.map(b => b.nome).join(',') === 'Jinor Colmenares,Eliezer Simanca,Vinicius Castro', 'equipe Jinor, Eliezer, Vinicius');
 ok(CONFIG.barbeiros[0].foto.includes('jinor.jpg') && CONFIG.barbeiros[1].foto.endsWith('eliezer.jpg'), 'fotos do Jinor e do Eliezer');
 ok(fs.existsSync(dir + 'equipe/jinor.jpg') && fs.existsSync(dir + 'equipe/eliezer.jpg'), 'arquivos das fotos existem');
 ok(g.profissionais.find(p => p.id === 'b0').comissao === 50 && CONFIG.barbeiros.every(b => b.papel === 'Barbeiro'), 'Jinor 50%, todos aparecem como barbeiro');

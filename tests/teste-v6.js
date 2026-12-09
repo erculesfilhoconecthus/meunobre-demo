@@ -62,7 +62,7 @@ ok(S['corte-degrade'].dur === 30 && S['corte-social'].dur === 30, 'cortes 30 min
 
 // 6. arquivos da tela
 const idx = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), ges = fs.readFileSync(dir + 'gestao.js', 'utf8'), g2 = fs.readFileSync(dir + 'gestao-2.js', 'utf8');
-ok(idx.includes('assets/fotos/jinor-casa.jpg') && fs.existsSync(dir + 'fotos/jinor-casa.jpg'), 'foto nova na seção A barbearia');
+ok(idx.includes('assets/fotos/equipe-casa.jpg') && fs.existsSync(dir + 'fotos/equipe-casa.jpg') && !fs.existsSync(dir + 'fotos/jinor-casa.jpg'), 'foto da equipe (3 juntos) na seção A barbearia');
 ok(/id === "qualquer" \? `<img src="assets\/logo.jpg"/.test(idx) && fs.existsSync(dir + 'logo.jpg'), 'logo no lugar da estrela em Sem preferência');
 ok(idx.includes('Quem vai receber') && idx.includes('quemRecebe(s)'), 'site mostra Quem vai receber');
 ok(ges.includes('TELAS.lucro') && ges.includes('["lucro", "Lucro"'), 'tela Lucro no menu');

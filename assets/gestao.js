@@ -201,6 +201,82 @@ $("#buscaGeral").oninput = e => {
 document.addEventListener("click", e => { if (!e.target.closest(".busca")) $("#buscaRes").classList.remove("on"); });
 
 /* ================================================================= INÍCIO */
+/* ---------------- painel de lucro da tela inicial: o dono escolhe o período (semana ou 1 a 12 meses) ---------------- */
+const LUC_PER = [["s", "Última semana"], ...Array.from({ length: 12 }, (_, i) => [String(i + 1), i ? `Últimos ${i + 1} meses` : "Este mês"])];
+const LUC_COR = { fat: "#bf9035", luc: "#2a9a7a" };   // paleta validada (fundo escuro, daltonismo e contraste)
+function lucroPeriodoIni() {
+  let k = S.filtro.lpI; if (!k) { try { k = localStorage.getItem("meunobre.lucroPer") || ""; } catch {} }
+  return LUC_PER.some(([v]) => v === k) ? k : "1";
+}
+// grupos do gráfico: semana = 1 barra por dia; este mês = 1 por semana; 2 a 12 meses = 1 por mês (o atual vai até hoje)
+function lucroGrupos(k) {
+  const hoje = hojeISO();
+  if (k === "s") return Array.from({ length: 7 }, (_, i) => { const d = somaDias(hoje, i - 6); return { de: d, ate: d, n: `${DIAS[parseISO(d).getDay()]} ${d.slice(8)}`, t: dBR(d) }; });
+  if (k === "1") { const out = []; let d = hoje.slice(0, 8) + "01";
+    while (d <= hoje) { const dom = somaDias(d, (7 - parseISO(d).getDay()) % 7), fim = dom < hoje ? dom : hoje;
+      out.push({ de: d, ate: fim, n: `${d.slice(8)}–${fim.slice(8)}`, t: `${dBR(d).slice(0, 5)} a ${dBR(fim).slice(0, 5)}` }); d = somaDias(fim, 1); }
+    return out; }
+  const n = +k, h = parseISO(hoje);
+  return Array.from({ length: n }, (_, i) => { const a = new Date(h.getFullYear(), h.getMonth() - (n - 1 - i), 1), b = new Date(a.getFullYear(), a.getMonth() + 1, 0);
+    const de = dataISO(a), ate = dataISO(b) > hoje ? hoje : dataISO(b);
+    return { de, ate, n: MESES[a.getMonth()] + (n > 6 || a.getMonth() === 0 ? "/" + String(a.getFullYear()).slice(2) : ""), t: mesNome(de.slice(0, 7)) + (ate === hoje ? " (até hoje)" : "") }; });
+}
+const rCurto = v => { const a = Math.abs(v), s = v < 0 ? "−" : ""; return a >= 1000 ? `${s}R$ ${(a / 1000).toFixed(a >= 10000 ? 0 : 1).replace(".", ",")} mil` : `${s}R$ ${Math.round(a)}`; };
+// barras agrupadas em SVG: faturamento e lucro lado a lado, com linha do zero (lucro negativo desce)
+function lucroGrafico(gs) {
+  // largura do desenho = largura real do quadro (texto sempre no mesmo tamanho, no computador e no celular)
+  const larg = (document.querySelector("#tela") || document.body).clientWidth || innerWidth;
+  const W = Math.round(Math.max(300, Math.min(1200, larg - 44))), H = W < 520 ? 200 : 250, L = 58, R = 8, T = 10, Bm = 26, iw = W - L - R, ih = H - T - Bm;
+  const max = Math.max(1, ...gs.map(g => Math.max(g.fat, g.luc))), min = Math.min(0, ...gs.map(g => g.luc));
+  const passo = (() => { const bruto = (max - min) / 4, p10 = 10 ** Math.floor(Math.log10(bruto)); return [1, 2, 2.5, 5, 10].map(m => m * p10).find(m => m >= bruto) || bruto; })();
+  const top = Math.ceil(max / passo) * passo, bot = Math.floor(min / passo) * passo, y = v => T + (top - v) / (top - bot || 1) * ih;
+  const ticks = []; for (let v = bot; v <= top + 1e-9; v += passo) ticks.push(v);
+  const gw = iw / gs.length, bw = Math.max(3, Math.min(26, gw * 0.3)), gap = 2;
+  const barra = (x, v, cor) => { const y0 = y(0), y1 = y(v), h = Math.abs(y1 - y0); if (h < 0.5) return `<rect x="${x}" y="${y0 - 1}" width="${bw}" height="1.5" fill="${cor}" opacity=".5"/>`;
+    const r = Math.min(4, h, bw / 2), cima = v >= 0, yt = Math.min(y0, y1);
+    return cima ? `<path d="M${x},${y0}V${yt + r}Q${x},${yt} ${x + r},${yt}H${x + bw - r}Q${x + bw},${yt} ${x + bw},${yt + r}V${y0}Z" fill="${cor}"/>`
+      : `<path d="M${x},${y0}V${yt + h - r}Q${x},${yt + h} ${x + r},${yt + h}H${x + bw - r}Q${x + bw},${yt + h} ${x + bw},${yt + h - r}V${y0}Z" fill="${cor}"/>`; };
+  const cada = Math.ceil(gs.length / Math.max(3, Math.floor(iw / 60)));
+  return `<svg class="lg-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Faturamento e lucro por período">
+    ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "#6b5d42" : "#2b2519"}" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${rCurto(v)}</text>`).join("")}
+    ${gs.map((g, i) => { const cx = L + gw * i + gw / 2, x1 = cx - bw - gap / 2, x2 = cx + gap / 2;
+      return `<g class="lg-g" data-lt="${esc(g.t)}" data-lf="${reais(g.fat)}" data-ll="${reais(g.luc)}" data-lm="${g.fat > 0 ? Math.round(g.luc / g.fat * 100) + "%" : "—"}">
+        <rect class="hit" x="${L + gw * i}" y="${T}" width="${gw}" height="${ih}" fill="transparent"/>${barra(x1, g.fat, LUC_COR.fat)}${barra(x2, g.luc, LUC_COR.luc)}
+        ${i % cada === 0 || i === gs.length - 1 ? `<text x="${cx}" y="${H - 8}" text-anchor="middle">${esc(g.n)}</text>` : ""}</g>`; }).join("")}
+  </svg>`;
+}
+function lucroPainel() {
+  const k = lucroPeriodoIni(), gs = lucroGrupos(k), de = gs[0].de, ate = gs[gs.length - 1].ate, r = Gestao.resultadoPeriodo(de, ate);
+  const fat = r2(r.bruta - r.desc), desp = r2(r.totDesp + r.taxas), marg = fat > 0 ? Math.round(r.lucro / fat * 100) : 0;
+  gs.forEach(g => { const x = Gestao.resultadoPeriodo(g.de, g.ate); g.fat = r2(x.bruta - x.desc); g.luc = x.lucro; });
+  const box = (rot, v, sub, cls = "") => `<div class="lp-k ${cls}"><small>${rot}</small><b>${reais(v)}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
+  const pct = v => fat > 0 ? `${Math.round(v / fat * 100)}% do faturamento` : "";
+  return `<section class="lp cartao">
+    <header><h3>${ic("piggy-bank")} Lucro da barbearia <span class="d">${dBR(de)} a ${dBR(ate)}</span></h3>
+      <label class="lp-sel">Período <select data-ch="lucIni" aria-label="Período do lucro">${LUC_PER.map(([v, t]) => `<option value="${v}" ${v === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <button class="b ouro" data-a="lucDet" data-de="${de}" data-ate="${ate}">${ic("chart-pie")}Detalhes</button></header>
+    <div class="lp-ks">${box("Faturamento", fat, `${r.atend} atendimentos`)}${box("Comissões", r.com, pct(r.com))}${box("Despesas", desp, pct(desp))}${box("Reposição de produtos", r.cmv, pct(r.cmv))}
+      ${box("Lucro", r.lucro, fat > 0 ? `margem de ${marg}%` : "", "luc " + (r.lucro >= 0 ? "bom" : "ruim"))}</div>
+    <div class="leg lp-leg"><span><i style="background:${LUC_COR.fat}"></i>Faturamento</span><span><i style="background:${LUC_COR.luc}"></i>Lucro</span>
+      <span class="dica">${k === "s" ? "por dia" : k === "1" ? "por semana" : "por mês"} · passe o mouse nas barras</span></div>
+    <div class="lp-graf">${lucroGrafico(gs)}<div class="lp-tip" hidden></div></div>
+  </section>`;
+}
+// ao girar o celular ou mudar a janela, redesenha o gráfico na largura nova
+let lucRedim = 0, lucLarg = innerWidth; addEventListener("resize", () => { clearTimeout(lucRedim); lucRedim = setTimeout(() => {
+  if (Math.abs(innerWidth - lucLarg) < 40) return; lucLarg = innerWidth;   // só a largura importa (o teclado do celular muda a altura)
+  if (document.querySelector(".lp") && !document.querySelector(".mg.on")) desenhar(); }, 300); });
+A.lucIni = (d, el) => { S.filtro.lpI = el.value; try { localStorage.setItem("meunobre.lucroPer", el.value); } catch {} desenhar(); };
+A.lucDet = d => { Object.assign(S.filtro, { lucP: "datas", lucDe: d.de, lucAte: d.ate }); location.hash = "#/lucro"; };
+// dica das barras (um único ouvinte para a página toda)
+document.addEventListener("mousemove", e => {
+  const g = e.target.closest && e.target.closest(".lg-g"), tip = document.querySelector(".lp-tip"); if (!tip) return;
+  if (!g) { tip.hidden = true; return; }
+  const box = tip.parentElement.getBoundingClientRect();
+  tip.innerHTML = `<b>${esc(g.dataset.lt)}</b><span><i style="background:${LUC_COR.fat}"></i>Faturamento <em>${esc(g.dataset.lf)}</em></span><span><i style="background:${LUC_COR.luc}"></i>Lucro <em>${esc(g.dataset.ll)}</em></span><small>margem ${esc(g.dataset.lm)}</small>`;
+  tip.hidden = false; const x = Math.min(e.clientX - box.left + 14, box.width - tip.offsetWidth - 4); tip.style.left = Math.max(4, x) + "px"; tip.style.top = Math.max(0, e.clientY - box.top - tip.offsetHeight - 10) + "px";
+});
+
 TELAS.inicio = () => {
   const g = G(), hoje = hojeISO(), ags = Api.agendamentos(hoje).filter(a => a.status !== "cancelado");
   const fechadasHoje = g.comandas.filter(c => c.status === "fechada" && c.data === hoje);
@@ -225,11 +301,8 @@ TELAS.inicio = () => {
   ].filter(Boolean);
   const top = {}; cs30.forEach(c => c.itens.filter(x => x.tipo === "s").forEach(x => top[x.nome] = (top[x.nome] || 0) + x.qtd));
   const porProf = g.profissionais.map(p => ({ n: p.nome, v: cs30.filter(c => c.profissional === p.id).reduce((t, c) => t + c.total, 0) }));
-  const lm = PODE("financeiro") ? Gestao.resultadoPeriodo(hoje.slice(0, 8) + "01", hoje) : null;
-  return `${lm ? `<a class="luc-mini cartao" href="#/lucro"><span class="t">${ic("piggy-bank")} Lucro de ${MESES[+hoje.slice(5, 7) - 1]} até hoje</span>
-    <span><small>Faturamento</small><b>${reais(lm.bruta - lm.desc)}</b></span><span><small>Comissões</small><b>${reais(lm.com)}</b></span>
-    <span><small>Despesas</small><b>${reais(lm.totDesp + lm.taxas)}</b></span><span><small>Produtos</small><b>${reais(lm.cmv)}</b></span>
-    <span class="l ${lm.lucro >= 0 ? "bom" : "ruim"}"><small>Lucro</small><b>${reais(lm.lucro)}</b></span>${ic("chevron-right")}</a>` : ""}
+  const lm = PODE("financeiro");
+  return `${lm ? lucroPainel() : ""}
   <div class="kpis">
     ${kpi("Faturado hoje", reais(fatHoje), `${fechadasHoje.length} comandas fechadas`, "bom")}
     ${kpi("Agenda de hoje", ags.filter(a => a.status !== "faltou").length, `previsto ${reais(previsto)}`)}

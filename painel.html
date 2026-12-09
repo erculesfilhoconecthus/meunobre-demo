@@ -117,10 +117,6 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .kp .cartao{padding:11px}.kp small{color:var(--suave);font-size:.64rem;text-transform:uppercase;letter-spacing:.07em}.kp b{display:block;color:var(--ouro2);font-family:var(--serif);font-size:1.1rem;font-variant-numeric:tabular-nums}
 @media(max-width:520px){.kp{grid-template-columns:1fr 1fr}}
-/* aviso de instalação */
-.instala{margin-top:12px;padding:14px;display:flex;gap:12px;align-items:center;font-size:.85rem}
-.instala p{flex:1;color:var(--suave)}
-.instala b{color:var(--texto)}
 .modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.75);display:none;place-items:center;padding:16px}
 .modal.on{display:grid}
 .modal .cartao{max-width:400px;width:100%;padding:22px}
@@ -155,11 +151,6 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   </div></div>
 
   <div class="wrap">
-    <div class="instala cartao" id="instala">
-      <span style="font-size:1.6rem">📲</span>
-      <p><b>Use como aplicativo.</b> No celular: menu do navegador → <i>Adicionar à tela inicial</i>. Depois toque no 🔔 para receber avisos de novos agendamentos.</p>
-      <button class="btn btn-linha" id="instalaBtn" style="padding:8px 14px;font-size:.8rem">Ok</button>
-    </div>
     <div class="tabs" id="tabs"></div>
     <div id="conteudo"></div>
   </div>
@@ -229,7 +220,6 @@ function abrir(u) {
   $("login").style.display = "none"; $("app").style.display = "block";
   $("eu").textContent = st.prof ? st.prof.nome : u.nome;
   $("fotoEu").innerHTML = st.prof ? fotoDe(st.prof) : `<img class="foto-eu" src="assets/logo.jpg" alt="">`;
-  try { if (localStorage.getItem("meunobre.instala") === "ok") $("instala").style.display = "none"; } catch {}
   render();
 }
 // cancelar: sem sinal pago = um botão; com sinal pago = "o cliente pediu" (regra do sinal) ou "a barbearia cancelou" (devolve)
@@ -248,7 +238,6 @@ function abrirCancelar(id) {
 $("sair").onclick = () => $("mSair").classList.add("on");
 $("sairNao").onclick = () => $("mSair").classList.remove("on");
 $("sairSim").onclick = () => { try { localStorage.removeItem("meunobre.painel.user"); } catch {} location.reload(); };
-$("instalaBtn").onclick = () => { $("instala").style.display = "none"; try { localStorage.setItem("meunobre.instala", "ok"); } catch {} };
 $("senhaBtn").onclick = () => { ["sAtual", "sNova", "sNova2"].forEach(i => $(i).value = ""); $("sErro").textContent = ""; $("mSenha").classList.add("on"); };
 $("sCancelar").onclick = () => $("mSenha").classList.remove("on");
 $("sSalvar").onclick = () => {
@@ -444,5 +433,6 @@ function aviso(t) { const el = $("toast"); el.textContent = t; el.classList.add(
 try { const u = Gestao.usuario(localStorage.getItem("meunobre.painel.user")); if (u && u.ativo && (GERENCIA.includes(u.perfil) || (u.perfil === "Barbeiro" && Gestao.prof(u.prof)))) abrir(u); } catch {}
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
+<script src="assets/instalar-app.js" data-nome="o Painel do Barbeiro" data-chave="painel" data-extra="Depois de instalar, toque no 🔔 para receber os avisos de novos agendamentos"></script>
 </body>
 </html>

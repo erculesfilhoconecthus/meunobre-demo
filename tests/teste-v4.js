@@ -16,7 +16,7 @@ const g = Gestao.dados(), h = hojeISO();
 
 // equipe, grade e durações
 ok(g.profissionais.find(p => p.id === 'b0').comissao === 50 && g.profissionais.find(p => p.id === 'b0').papel === 'Barbeiro', 'Jinor como barbeiro, 50% (09/12)');
-ok(CONFIG.barbeiros.map(b => b.nome).join(',') === 'Jinor Colmenares,Eliezer Simanca,Vinicius', 'barbeiros no site', CONFIG.barbeiros.map(b => b.nome).join(','));
+ok(CONFIG.barbeiros.map(b => b.nome).join(',') === 'Jinor Colmenares,Eliezer Simanca,Vinicius Castro', 'barbeiros no site', CONFIG.barbeiros.map(b => b.nome).join(','));
 ok(g.profissionais.find(p => p.id === 'b1').comissao === 60 && g.profissionais.find(p => p.id === 'b2').comissao === 50, 'comissão Eliezer 60% / Vinicius 50%');
 ok(CONFIG.passo === 30 && CONFIG.tolerancia === 0, 'grade 30 min e sem tolerância (09/12)', `${CONFIG.passo}/${CONFIG.tolerancia}`);
 ok(['corte-degrade', 'pezinho', 'sobrancelha', 'hidratacao', 'barboterapia'].every(id => SERV_POR_ID[id].dur === 30), 'serviços com 30 min (09/12)');

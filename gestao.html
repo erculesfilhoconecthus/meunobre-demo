@@ -139,10 +139,21 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
 .luc-box.fat b{color:var(--ouro2)}.luc-box.lucro{border-color:var(--ouro3)}.luc-box.bom b{color:#7fd6a6}.luc-box.ruim b{color:var(--vermelho)}
 .luc-barra{display:flex;height:16px;border-radius:8px;overflow:hidden;background:#221d14;margin:6px 0 10px}.luc-barra i{display:block;height:100%}
 .luc-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--suave)}.luc-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.luc-mini{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px;text-decoration:none;color:inherit;border-color:var(--ouro3)}
-.luc-mini .t{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ouro2);margin-right:auto}
-.luc-mini small{display:block;color:var(--suave);font-size:.66rem;text-transform:uppercase;letter-spacing:.08em}
-.luc-mini b{font-variant-numeric:tabular-nums}.luc-mini .l.bom b{color:#7fd6a6}.luc-mini .l.ruim b{color:var(--vermelho)}
+.lp{padding:16px 18px;margin-bottom:14px;border-color:var(--ouro3)}
+.lp header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.lp header h3{margin:0 auto 0 0}
+.lp-sel{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--suave)}.lp-sel select{min-width:170px}
+.lp-ks{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
+.lp-k{background:var(--preto);border:1px solid var(--linha);border-radius:12px;padding:10px 12px}
+.lp-k small{display:block;color:var(--suave);font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.lp-k b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums;margin-top:2px}.lp-k span{font-size:.72rem;color:var(--suave)}
+.lp-k.luc{border-color:var(--ouro3);background:linear-gradient(180deg,#1d1810,var(--preto))}.lp-k.luc b{font-size:1.35rem}
+.lp-k.luc.bom b{color:#7fd6a6}.lp-k.luc.ruim b{color:var(--vermelho)}
+.lp-leg{align-items:center}.lp-leg .dica{margin-left:auto}
+.lp-graf{position:relative}.lg-svg{width:100%;height:auto;display:block}
+.lg-svg text{fill:var(--suave);font-size:11px;font-family:inherit}.lg-g:hover .hit{fill:rgba(241,212,140,.06)}
+.lp-tip{position:absolute;pointer-events:none;background:#0f0d09;border:1px solid var(--ouro3);border-radius:10px;padding:8px 11px;font-size:.78rem;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:5}
+.lp-tip b{display:block;margin-bottom:4px}.lp-tip span{display:flex;align-items:center;gap:6px}.lp-tip i{width:9px;height:9px;border-radius:2px}.lp-tip em{font-style:normal;margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}.lp-tip small{color:var(--suave)}
+@media(max-width:900px){.lp-ks{grid-template-columns:repeat(2,1fr)}.lp-k.luc{grid-column:1/-1}.lp-leg .dica{display:none}}
 /* kanban de atendimentos */
 .kanban{display:grid;grid-template-columns:repeat(6,minmax(172px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
 .col{background:#110f0b;border:1px solid var(--linha);border-radius:12px;padding:9px;min-height:360px}
@@ -277,7 +288,7 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
   <label>Usuário<input id="lUser" autocomplete="username" value="dono"></label>
   <label>Senha<input id="lSenha" type="password" autocomplete="current-password" placeholder="••••"></label>
   <button class="btn btn-ouro" id="lEntrar" style="width:100%;margin-top:18px">Entrar</button>
-  <p class="dica" style="margin-top:12px">No computador da barbearia: Edge ou Chrome → menu → <i>Instalar este site como aplicativo</i>. Vira um ícone na área de trabalho.</p>
+  <button class="btn btn-linha" type="button" data-instalar-app style="width:100%;margin-top:12px;font-size:.82rem">📲 Instalar no computador ou no celular</button>
 </div></div>
 
 <div id="app">
@@ -307,5 +318,6 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
 <script src="assets/gestao.js"></script>
 <script src="assets/gestao-2.js"></script>
 <script src="assets/gestao-3.js"></script>
+<script src="assets/instalar-app.js" data-nome="a Gestão Meu Nobre" data-chave="gestao" data-extra="Agenda, caixa e lucro sempre à mão, no computador do balcão ou no celular"></script>
 </body>
 </html>

@@ -243,13 +243,20 @@ const CAD = {
     excluir: s => !G().servicosExtra.includes(s) ? "Serviços da tabela original não são excluídos: desmarque “Ativo”." : null,
     remover: s => { const g = G(); g.servicosExtra = g.servicosExtra.filter(x => x !== s); delete SERV_POR_ID[s.id]; } },
   produtos: { nome: "produto", lista: () => G().produtos,
-    campos: [{ k: "nome", l: "Produto", w: "full" }, { k: "cat", l: "Categoria", t: "select", op: ["Cuidados", "Acessórios", "Bebidas", "Uso interno"].map(x => [x, x]) },
+    campos: [{ k: "nome", l: "Produto", w: "full" }, { k: "cat", l: "Categoria", t: "select", op: ["Cuidados", "Perfumaria", "Kits", "Acessórios", "Bebidas", "Uso interno"].map(x => [x, x]) },
       { k: "fornecedor", l: "Fornecedor", t: "select", op: () => [["", "—"], ...G().fornecedores.map(f => [f.id, f.nome])] }, { k: "custo", l: "Custo (R$)", t: "money" }, { k: "preco", l: "Preço de venda (R$)", t: "money" },
       { k: "estoque", l: "Estoque atual", t: "num" }, { k: "minimo", l: "Estoque mínimo (alerta)", t: "num" }, { k: "ativo", l: "Ativo", t: "check" }],
     novo: () => ({ id: uid("p"), nome: "", cat: "Cuidados", fornecedor: "", custo: 0, preco: 0, estoque: 0, minimo: 3, ativo: true }),
     botoes: `<button class="b" data-a="entradaEstoque">${ic("package-plus")}Entrada de mercadoria</button>`,
+    // quanto o estoque rende: investido, venda prevista e ganho (antes e depois da comissão de venda do barbeiro)
+    topo: () => { const ps = G().produtos.filter(p => p.ativo), inv = ps.reduce((t, p) => t + p.custo * p.estoque, 0), venda = ps.reduce((t, p) => t + p.preco * p.estoque, 0);
+      const comPct = Math.max(0, ...G().profissionais.filter(p => p.ativo).map(p => +p.comissaoVenda || 0)), com = venda * comPct / 100, ganho = venda - inv, liq = ganho - com;
+      return `<div class="kpis">${kpi("Investido no estoque", reais(inv), `${ps.reduce((t, p) => t + p.estoque, 0)} unidades a preço de custo`)}${kpi("Se vender tudo", reais(venda), "a preço de venda")}
+        ${kpi(ganho >= 0 ? "Ganho previsto" : "Prejuízo previsto", reais(ganho), inv ? `${ganho >= 0 ? "+" : ""}${Math.round(ganho / inv * 100)}% sobre o que pagou · margem de ${venda ? Math.round(ganho / venda * 100) : 0}%` : "", ganho >= 0 ? "bom" : "ruim")}
+        ${kpi(`Depois da comissão (${comPct}%)`, reais(liq), `fica para a barbearia · ${reais(com)} de comissão de quem vender`, "bom")}</div>`; },
     colunas: () => [["Produto", p => `<b>${esc(p.nome)}</b>`], ["Categoria", p => `<span class="tag">${esc(p.cat)}</span>`], ["Custo", p => reais(p.custo), "n"], ["Venda", p => reais(p.preco), "n"],
-      ["Margem", p => p.preco ? Math.round((p.preco - p.custo) / p.preco * 100) + "%" : "—", "n"], ["Estoque", p => `<span class="tag ${p.estoque <= p.minimo ? "verm" : "verde"}">${p.estoque} un.</span>`, "n"], ["Mínimo", p => p.minimo, "n"], ["Valor em estoque", p => reais(p.custo * p.estoque), "n"]] },
+      ["Ganho por unidade", p => `<b class="${p.preco - p.custo >= 0 ? "pos" : "neg"}">${reais(p.preco - p.custo)}</b>`, "n"], ["Ganho sobre o custo", p => p.custo ? (v => `<span class="tag ${v >= 0 ? "ouro" : "verm"}">${v >= 0 ? "+" : ""}${v}%</span>`)(Math.round((p.preco - p.custo) / p.custo * 100)) : "—", "n"],
+      ["Margem na venda", p => p.preco ? Math.round((p.preco - p.custo) / p.preco * 100) + "%" : "—", "n"], ["Estoque", p => `<span class="tag ${p.estoque <= p.minimo ? "verm" : "verde"}">${p.estoque} un.</span>`, "n"], ["Mínimo", p => p.minimo, "n"], ["Valor em estoque", p => reais(p.custo * p.estoque), "n"]] },
   promocoes: { nome: "promoção", lista: () => G().promocoes,
     campos: [{ k: "nome", l: "Nome", w: "full" }, { k: "tipo", l: "Tipo de desconto", t: "select", op: [["%", "Percentual (%)"], ["R$", "Valor fixo (R$)"]] }, { k: "valor", l: "Desconto", t: "num" },
       { k: "cupom", l: "Cupom", ph: "Ex.: VOLTA15" }, { k: "validade", l: "Válido até (vazio = sem prazo)", t: "date" }, { k: "site", l: "Mostrar no site (faixa em Serviços)", t: "check", w: "full" },
@@ -525,6 +532,8 @@ A.salvarCfg = () => {
 A.taxasEditar = () => { if (!confirm("As taxas são as do contrato da maquininha. Só mude se a operadora mudou o contrato. Continuar?")) return; S.taxasEdit = true; desenhar(); };
 A.backup = () => baixar(`meu-nobre-backup-${hojeISO()}.json`, JSON.stringify({ gestao: G(), agenda: banco() }), "application/json");
 A.restaurar = (d, el) => { const f = el.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.gestao || !o.gestao.clientes) throw 0;
+  // backup restaurado vale como está: marca os ajustes únicos para não trocarem os produtos nem a foto que vieram nele
+  o.gestao.ajustes = { ...(o.gestao.ajustes || {}), vinicius: 1, estoque0712: 1 };
   localStorage.setItem(GKEY, JSON.stringify(o.gestao)); if (o.agenda) localStorage.setItem(CHAVE, JSON.stringify(o.agenda)); location.reload(); } catch { aviso("Arquivo inválido."); } }); };
 A.reiniciar = () => { if (confirm("Apagar tudo e voltar a demonstração ao início?")) { Gestao.reiniciar(); location.reload(); } };
 
