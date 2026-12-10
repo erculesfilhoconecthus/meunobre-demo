@@ -430,11 +430,14 @@ A["ver-ag"] = d => {
 };
 
 /* ================================================================= AGENDA (grade) */
+const AG_K = 2; // pixels por minuto: 60 px a cada meia hora
 TELAS.agenda = () => {
-  const dia = parseISO(S.data), h = CONFIG.horarios[dia.getDay()] || [540, 1260], [ab, fe] = h, k = 1.25;
+  const dia = parseISO(S.data), h = CONFIG.horarios[dia.getDay()] || [540, 1260], [ab, fe] = h, k = AG_K;
   const profs = G().profissionais.filter(p => p.ativo), alt = (fe - ab) * k;
-  const horas = []; for (let t = Math.ceil(ab / 60) * 60; t <= fe; t += 60) horas.push(t);
-  const linhas = `background:repeating-linear-gradient(180deg,transparent 0 ${60 * k - 1}px,#221e16 ${60 * k - 1}px ${60 * k}px);background-position:0 ${(Math.ceil(ab / 60) * 60 - ab) * k}px`;
+  const horas = []; for (let t = Math.ceil(ab / 30) * 30; t <= fe; t += 30) horas.push(t);
+  // linha forte na hora cheia e clara na meia hora
+  const ini = Math.ceil(ab / 60) * 60 - ab, meia = 30 * k;
+  const linhas = `background:repeating-linear-gradient(180deg,transparent 0 ${meia - 1}px,#1a1711 ${meia - 1}px ${meia}px,transparent ${meia}px ${2 * meia - 1}px,#2c2619 ${2 * meia - 1}px ${2 * meia}px);background-position:0 ${(ini - 60) * k}px`;
   const agora = S.data === hojeISO() && minutosAgora() > ab && minutosAgora() < fe ? `<div class="agora" style="top:${(minutosAgora() - ab) * k + 46}px"></div>` : "";
   const cols = profs.map(p => {
     const ags = Api.agendamentos(S.data, p.id), bl = Api.bloqueios(S.data, p.id);
@@ -450,14 +453,14 @@ TELAS.agenda = () => {
     <button class="b" data-a="bloquear">${ic("ban")}Bloquear horário</button><button class="b ouro" data-a="novo-ag">${ic("plus")}Novo agendamento</button></div>
   <div class="agw"><div class="agg" style="grid-template-columns:56px repeat(${profs.length},minmax(200px,1fr))">
     <div class="cab"></div>${profs.map(p => { const ags = Api.agendamentos(S.data, p.id).filter(a => a.status !== "faltou"); return `<div class="cab">${esc(p.nome)}<small>${ags.length} atend. · ${reais(ags.reduce((t, a) => t + a.total, 0))}</small></div>`; }).join("")}
-    <div class="horas" style="height:${alt}px">${horas.map(t => `<span style="top:${(t - ab) * k}px">${hhmm(t)}</span>`).join("")}</div>${cols}${agora}
+    <div class="horas" style="height:${alt}px">${horas.map(t => `<span class="${t % 60 ? "meia" : ""}" style="top:${(t - ab) * k}px">${hhmm(t)}</span>`).join("")}</div>${cols}${agora}
   </div></div>`;
 };
 A.agData = d => { S.data = d.d; desenhar(); };
 A["agenda-vazio"] = (d, el, e) => {
   if (e.target !== el) return;
   const dia = parseISO(S.data), [ab] = CONFIG.horarios[dia.getDay()] || [540];
-  const min = ab + Math.floor(e.offsetY / 1.25 / CONFIG.passo) * CONFIG.passo;
+  const min = ab + Math.floor(e.offsetY / AG_K / CONFIG.passo) * CONFIG.passo;
   A["novo-ag"]({ p: d.p, h: min });
 };
 A.desbloq = d => { if (confirm("Liberar este horário? Ele volta a aparecer no site.")) { Api.desbloquear(d.id); desenhar(); } };

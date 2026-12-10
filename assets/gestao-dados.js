@@ -740,7 +740,7 @@ const Gestao = {
   CONFIG.barbeiros = g.profissionais.filter(p => p.ativo).map(p => ({ id: p.id, nome: p.nome, papel: p.papel, especialidade: p.especialidade, foto: p.foto || "", atendeDe: p.atendeDe || "", atendeAte: p.atendeAte || "" }));
   // serviços: preço, tempo e ativo/inativo
   Object.entries(g.servicos).forEach(([id, o]) => { if (SERV_POR_ID[id]) Object.assign(SERV_POR_ID[id], o); });
-  g.servicosExtra.forEach(s => { if (s.cat === "Química") s.whats = true; SERV_POR_ID[s.id] = s; let cat = SERVICOS.find(x => x.cat === s.cat); if (!cat) { cat = { cat: s.cat, itens: [] }; SERVICOS.push(cat); } if (!cat.itens.includes(s)) cat.itens.push(s); });
+  g.servicosExtra.forEach(s => { if (s.whats === undefined && s.cat === "Química") s.whats = true; SERV_POR_ID[s.id] = s; let cat = SERVICOS.find(x => x.cat === s.cat); if (!cat) { cat = { cat: s.cat, itens: [] }; SERVICOS.push(cat); } if (!cat.itens.includes(s)) cat.itens.push(s); });
   Object.entries(COMBOS).forEach(([id, partes]) => { const s = SERV_POR_ID[id]; s.avulso = partes.reduce((t, p) => t + SERV_POR_ID[p].preco, 0); });
   SERVICOS.forEach(cat => cat.itens.forEach(s => s.cat = s.cat || cat.cat));
   SERVICOS.forEach(cat => cat.itens = cat.itens.filter(s => s.ativo !== false));
