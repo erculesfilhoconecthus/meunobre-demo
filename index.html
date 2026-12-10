@@ -111,10 +111,10 @@ header .btn{padding:9px 16px;font-size:.85rem}
   .tilt{position:relative}
   /* seções: brilhos dourados subindo devagar ao fundo (camada própria, sem repintar a página) */
   main > section:not(#inicio){position:relative;isolation:isolate;overflow:hidden}
-  main > section:not(#inicio)::after{content:"";position:absolute;left:0;right:0;top:0;height:200%;z-index:-1;pointer-events:none;opacity:.55;
+  main > section:not(#inicio)::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5;
     background-image:radial-gradient(circle,rgba(241,212,140,.55) 0 1.2px,transparent 2px),radial-gradient(circle,rgba(241,212,140,.35) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(241,212,140,.25) 0 1.6px,transparent 2.4px);
-    background-size:230px 260px,170px 190px,310px 340px;background-position:20px 40px,90px 120px,160px 10px;animation:deriva 60s linear infinite;will-change:transform}
-  @keyframes deriva{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+    background-size:230px 260px,170px 190px,310px 340px;background-position:20px 40px,90px 120px,160px 10px;animation:cintila 7s ease-in-out infinite}
+  @keyframes cintila{0%,100%{opacity:.18}50%{opacity:.6}}
   main > section.fora::after{animation-play-state:paused}
   /* títulos das seções: reflexo dourado passa uma vez quando aparecem */
   section h2.revela.on{background:linear-gradient(100deg,var(--ouro2) 40%,#fff6d8 50%,var(--ouro2) 60%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:varre 1.8s ease .25s both}
@@ -317,6 +317,7 @@ section .lead{text-align:center;color:var(--suave);margin:10px auto 36px;max-wid
 .rv-play:hover span,.rv-play:focus-visible span{transform:scale(1.08)}
 @media(prefers-reduced-motion:no-preference){.rv-play span{animation:rvPulso 2.2s ease-in-out infinite}@keyframes rvPulso{0%,100%{box-shadow:0 0 0 10px rgba(212,175,95,.18),0 12px 40px rgba(0,0,0,.6)}50%{box-shadow:0 0 0 20px rgba(212,175,95,.06),0 12px 40px rgba(0,0,0,.6)}}}
 .rota-video.tocando .rv-play{display:none}
+.rv-erro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:80%;text-align:center;background:rgba(0,0,0,.75);border:1px solid var(--ouro3);border-radius:12px;padding:12px;font-size:.88rem;z-index:2}
 .rota-video figcaption{padding:10px 16px 12px;font-size:.86rem;color:var(--suave);border-top:1px solid var(--linha)}
 .rota-video figcaption b{color:var(--ouro2)}
 @media(max-width:860px){.chegar{grid-template-columns:1fr}.rv-palco{flex:none;min-height:0;height:min(78vh,620px)}}
@@ -401,7 +402,7 @@ footer a{color:var(--suave)}
     <div class="flutua f1" aria-hidden="true">✂</div><div class="flutua f2" aria-hidden="true">♛</div><div class="flutua f3" aria-hidden="true">✦</div><div class="flutua f4" aria-hidden="true">✂</div>
     <div class="capa-midia" id="capaMidia"><canvas class="capa-fundo" id="capaFundo" width="48" height="30" aria-hidden="true"></canvas>
       <video class="foto" id="capaVideo" poster="assets/videos/apresentacao.jpg" muted loop playsinline preload="none" aria-label="Vídeo de apresentação: a fachada e o salão da Barbearia Meu Nobre"></video></div>
-      <button class="som-capa" id="somCapa" aria-label="Ligar o som do vídeo" hidden><span class="ic">🔊</span><span class="tx">Ligar o som</span></button>
+      <button class="som-capa" id="somCapa" aria-label="Desligar o som do vídeo" title="Desligar o som" hidden><span class="ic">🔊</span></button>
     <div class="wrap">
       <div class="eyebrow"><img src="assets/logo.jpg" alt="">Cidade Nova · Manaus</div>
       <h1>Barbearia Meu Nobre</h1>
@@ -696,6 +697,7 @@ $("endereco").textContent = CONFIG.endereco;
   $("rotaPlay").onclick = () => { v.controls = true; f.classList.add("tocando"); v.play().catch(() => {}); };
   v.addEventListener("play", () => { f.classList.add("tocando"); document.dispatchEvent(new CustomEvent("outroVideo", { detail: true })); });
   v.addEventListener("ended", () => { f.classList.remove("tocando"); v.controls = false; });
+  v.addEventListener("error", () => { f.classList.remove("tocando"); const p = $("rotaPlay"); if (p) p.outerHTML = '<p class="rv-erro">Este navegador não conseguiu tocar o vídeo. Abra o site no Google Chrome ou no Edge atualizado.</p>'; });
   v.addEventListener("pause", () => document.dispatchEvent(new CustomEvent("outroVideo", { detail: false }))); })();
 $("copiar").onclick = async () => { try { await navigator.clipboard.writeText(CONFIG.endereco); aviso("Endereço copiado ✔"); } catch { aviso(CONFIG.endereco); } };
 $("privLink").onclick = e => { e.preventDefault(); $("priv").classList.add("on"); };
@@ -707,7 +709,7 @@ addEventListener("scroll", () => {
   header.classList.toggle("solido", scrollY > 40);
   $("dock").classList.toggle("on", scrollY > innerHeight * .6 || estado.servicos.length > 0);
 }, { passive: true });
-const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on"); io.unobserve(e.target); } }), { threshold: .12 }) : null;
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on"); io.unobserve(e.target); } }), { threshold: 0, rootMargin: "0px 0px -40px 0px" }) : null; // bloco alto (agenda preenchida) não fica invisível
 document.querySelectorAll(".revela").forEach(el => io ? io.observe(el) : el.classList.add("on"));
 /* ---------- movimento: revelar em sequência, progresso da página, brilhos flutuando e cartões que inclinam ---------- */
 const MOVE = !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -717,7 +719,7 @@ if (MOVE) {
     document.querySelectorAll("main > section:not(#inicio)").forEach(sec => so.observe(sec)); }
   // irmãos aparecem um depois do outro
   document.querySelectorAll(".revela").forEach(el => { const irmaos = [...el.parentElement.children].filter(x => x.classList.contains("revela")), i = irmaos.indexOf(el);
-    if (i > 0) { el.style.transitionDelay = Math.min(i, 5) * 90 + "ms"; el.addEventListener("transitionend", () => el.style.transitionDelay = "", { once: true }); } });
+    if (i > 0) { el.style.transitionDelay = Math.min(i, 3) * 70 + "ms"; el.addEventListener("transitionend", () => el.style.transitionDelay = "", { once: true }); } });
   // barra fina dourada mostrando quanto da página já foi lida
   const pr = $("progresso"); let pend = false;
   addEventListener("scroll", () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; const h = document.documentElement.scrollHeight - innerHeight; pr.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; }); }, { passive: true });
@@ -802,9 +804,12 @@ function fundoDoVideo(v) {
 // Ao rolar para baixo o volume vai sumindo até parar; outro vídeo com som (como chegar) faz a capa se calar.
 let capaVis = 1, capaCedeu = false;
 function somDaCapa(v) {
-  const b = $("somCapa"); let querSom = localStorage.getItem("meunobre.somCapa") !== "0", liberado = false;
+  // pedido do dono: a capa já começa com som; o botão só serve para DESLIGAR (e só aparece com o som ligado).
+  // Desligou: fica sem som nesta visita. Os navegadores só deixam tocar som depois do primeiro toque/clique na página.
+  try { localStorage.removeItem("meunobre.somCapa"); } catch {}
+  const b = $("somCapa"); let querSom = true, liberado = false; try { querSom = sessionStorage.getItem("meunobre.semSom") !== "1"; } catch {}
   const aplica = () => { const on = querSom && liberado && !capaCedeu; v.muted = !on; v.volume = Math.min(1, Math.max(0, capaVis * capaVis));
-    b.hidden = false; b.classList.toggle("ligado", on); b.querySelector(".ic").textContent = on ? "🔊" : "🔇"; b.querySelector(".tx").textContent = "Ligar o som"; b.setAttribute("aria-label", on ? "Desligar o som do vídeo" : "Ligar o som do vídeo"); };
+    b.hidden = !on; b.classList.add("ligado"); b.querySelector(".ic").textContent = "🔊"; b.setAttribute("aria-label", "Desligar o som do vídeo"); b.title = "Desligar o som"; };
   const mudo = () => { liberado = false; v.muted = true; if (capaVis > 0 && !capaCedeu) v.play().catch(() => {}); aplica(); };
   const tentar = () => { v.muted = !querSom; v.play().then(() => { liberado = !v.muted || liberado; aplica(); }).catch(() => { v.muted = true; if (capaVis > 0) v.play().catch(() => {}); aplica(); }); };
   // o primeiro gesto da pessoa (clique, toque ou tecla) libera o som
@@ -814,7 +819,8 @@ function somDaCapa(v) {
     const ok = () => EVS.forEach(t => removeEventListener(t, gesto, true));
     if (capaVis > 0) v.play().then(() => { if (v.muted || v.paused) mudo(); else ok(); }).catch(mudo); else ok(); };
   EVS.forEach(t => addEventListener(t, gesto, { capture: true, passive: true }));
-  b.onclick = e => { e.stopPropagation(); querSom = v.muted; localStorage.setItem("meunobre.somCapa", querSom ? "1" : "0"); liberado = true; aplica(); if (capaVis > 0) v.play().then(() => { if (v.paused) mudo(); }).catch(mudo); };
+  v.addEventListener("error", () => { b.hidden = true; }); // sem vídeo, sem botão de som
+  b.onclick = e => { e.stopPropagation(); querSom = false; try { sessionStorage.setItem("meunobre.semSom", "1"); } catch {} aplica(); };
   // volume acompanha quanto da capa ainda está na tela
   if ("IntersectionObserver" in window) new IntersectionObserver(e => { capaVis = e[0].intersectionRatio; aplica(); }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe($("capaMidia"));
   document.addEventListener("outroVideo", e => { capaCedeu = e.detail; if (capaCedeu) v.pause(); aplica(); });
@@ -860,7 +866,7 @@ function renderLista() {
     const on = estado.servicos.includes(s.id), eco = s.avulso ? s.avulso - s.preco : 0;
     const selo = estado.cat === "Mais pedidos" && i === 0 ? `<span class="selo">O mais pedido</span>` : (eco >= 10 ? `<span class="selo">Economize ${moeda(eco)}</span>` : "");
     if (s.whats) return `<button class="serv cartao" data-id="${s.id}" data-whats="1">${selo}
-      <span class="marcar">💬</span><span class="nome">${s.nome}<small>Química: horário combinado no WhatsApp</small></span>
+      <span class="marcar">💬</span><span class="nome">${s.nome}<small>${s.cat === "Química" ? "Química: horário" : "Horário"} combinado no WhatsApp</small></span>
       <span class="preco">${moeda(s.preco)}</span></button>`;
     return `<button class="serv cartao ${on ? "on" : ""}" data-id="${s.id}" aria-pressed="${on}">${selo}
       <span class="marcar">${on ? "✓" : ""}</span><span class="nome">${s.nome}<small>≈ ${fmtDur(s.dur)}${eco > 0 ? ` · <span class="eco">economia de ${moeda(eco)}</span>` : ""}</small></span>

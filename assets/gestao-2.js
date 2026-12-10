@@ -231,7 +231,7 @@ const CAD = {
     campos: [{ k: "nome", l: "Nome", w: "full" }, { k: "cat", l: "Categoria", lista: "catServ" }, { k: "preco", l: "Preço (R$)", t: "money" }, { k: "dur", l: "Duração (min)", t: "num" },
       { k: "ativo", l: "Ativo (aparece no site e na comanda)", t: "check" }],
     novo: () => ({ id: "x-" + Date.now().toString(36), nome: "", cat: "Cortes", preco: 0, dur: 30, ativo: true, novo: true }),
-    botoes: `<button class="b" data-a="temposServ">${ic("timer")}Tempo de cada serviço</button>`,
+    botoes: `<button class="b" data-a="temposServ">${ic("timer")}Tempo e agendamento</button>`,
     extraForm: () => `<datalist id="catServ">${[...new Set(Object.values(SERV_POR_ID).map(s => s.cat))].map(c => `<option value="${esc(c)}">`).join("")}</datalist><p class="dica" style="margin-top:10px">Preço e duração mudam no site na hora. A duração define o tamanho do horário na agenda.</p>`,
     salvar: (o, v) => { const g = G(); v.ativo = v.ativo !== false;
       if (o.novo) { delete o.novo; Object.assign(o, v); g.servicosExtra.push(o); SERV_POR_ID[o.id] = o; }
@@ -326,17 +326,20 @@ A.temposServ = () => {
   if (!PODE("cadastros")) return aviso("Sem permissão para mudar os serviços.");
   const lista = Object.values(SERV_POR_ID).slice().sort((a, b) => (a.cat || "").localeCompare(b.cat || "") || a.nome.localeCompare(b.nome));
   const opc = v => [...new Set([...TEMPOS, v])].sort((a, b) => a - b).map(m => `<option value="${m}" ${m === v ? "selected" : ""}>${m} min</option>`).join("");
-  modal({ titulo: "Tempo de cada serviço", larga: true, html: `<p class="dica" style="margin-bottom:10px">O tempo define o tamanho do horário na agenda e no site. Mudou aqui, vale na hora para os próximos agendamentos (os já marcados não mudam).</p>
+  modal({ titulo: "Tempo e agendamento de cada serviço", larga: true, html: `<p class="dica" style="margin-bottom:10px">O tempo define o tamanho do horário na agenda e no site. Em <b>Agendamento</b>, escolha se o cliente marca pelo site ou se o tempo é combinado no WhatsApp (o site mostra o botão do WhatsApp no lugar dos horários). Mudou aqui, vale na hora para os próximos agendamentos.</p>
     <div class="ferr"><input placeholder="Buscar serviço…" data-filtra="tb_tempos" style="width:240px"><span class="sp"></span><span class="dica">Todos de uma vez:</span>
       <button class="b p" data-a="temposTodos" data-v="30">30 min</button><button class="b p" data-a="temposTodos" data-v="40">40 min</button></div>
-    <div class="tw" style="max-height:55vh;overflow:auto"><table class="t" id="tb_tempos"><thead><tr><th>Serviço</th><th>Categoria</th><th>Tempo</th></tr></thead><tbody>
+    <div class="tw" style="max-height:55vh;overflow:auto"><table class="t" id="tb_tempos"><thead><tr><th>Serviço</th><th>Categoria</th><th>Tempo</th><th>Agendamento</th></tr></thead><tbody>
     ${lista.map(sv => `<tr><td><b>${esc(sv.nome)}</b>${sv.partes ? ' <span class="tag ouro">combo</span>' : ""}${sv.whats ? ' <span class="tag az">combina no WhatsApp</span>' : ""}${sv.ativo === false ? ' <span class="tag">inativo</span>' : ""}</td>
-      <td><span class="tag">${esc(sv.cat || "")}</span></td><td><select data-tempo="${esc(sv.id)}">${opc(+sv.dur || 30)}</select></td></tr>`).join("")}</tbody></table></div>`,
+      <td><span class="tag">${esc(sv.cat || "")}</span></td><td><select data-tempo="${esc(sv.id)}">${opc(+sv.dur || 30)}</select></td>
+      <td>${sv.partes ? '<span class="dica">pelo site</span>' : `<select data-whats="${esc(sv.id)}"><option value="0" ${sv.whats ? "" : "selected"}>Pelo site</option><option value="1" ${sv.whats ? "selected" : ""}>Combinar no WhatsApp</option></select>`}</td></tr>`).join("")}</tbody></table></div>`,
     botoes: [{ t: "Cancelar", a: fechar }, { t: "Salvar tempos", cls: "ouro", a: () => {
       const g = G(); let n = 0;
       document.querySelectorAll("[data-tempo]").forEach(el => { const sv = SERV_POR_ID[el.dataset.tempo], m = +el.value; if (!sv || !(m >= 5 && m <= 480) || m === +sv.dur) return;
         sv.dur = m; n++; if (!g.servicosExtra.includes(sv)) g.servicos[sv.id] = { ...(g.servicos[sv.id] || {}), dur: m }; });
-      Gestao.salvar("servicos"); fechar(); desenhar(); aviso(n ? `${n} tempo(s) atualizado(s) ✔` : "Nenhum tempo mudou."); } }] });
+      document.querySelectorAll("[data-whats]").forEach(el => { const sv = SERV_POR_ID[el.dataset.whats], w = el.value === "1"; if (!sv || sv.partes || !!sv.whats === w) return;
+        sv.whats = w; n++; if (!g.servicosExtra.includes(sv)) g.servicos[sv.id] = { ...(g.servicos[sv.id] || {}), whats: w }; });
+      Gestao.salvar("servicos"); fechar(); desenhar(); aviso(n ? `${n} serviço(s) atualizado(s) ✔` : "Nada mudou."); } }] });
 };
 A.temposTodos = d => document.querySelectorAll("#tb_tempos tbody tr").forEach(tr => { if (tr.style.display === "none") return; const el = tr.querySelector("[data-tempo]"); if (el) el.value = d.v; });
 
