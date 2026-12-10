@@ -533,7 +533,7 @@ A.taxasEditar = () => { if (!confirm("As taxas são as do contrato da maquininha
 A.backup = () => baixar(`meu-nobre-backup-${hojeISO()}.json`, JSON.stringify({ gestao: G(), agenda: banco() }), "application/json");
 A.restaurar = (d, el) => { const f = el.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.gestao || !o.gestao.clientes) throw 0;
   // backup restaurado vale como está: marca os ajustes únicos para não trocarem os produtos nem a foto que vieram nele
-  o.gestao.ajustes = { ...(o.gestao.ajustes || {}), vinicius: 1, estoque0712: 1 };
+  o.gestao.ajustes = { ...(o.gestao.ajustes || {}), vinicius: 1, estoque0712: 1, bluefit: 1 };
   localStorage.setItem(GKEY, JSON.stringify(o.gestao)); if (o.agenda) localStorage.setItem(CHAVE, JSON.stringify(o.agenda)); location.reload(); } catch { aviso("Arquivo inválido."); } }); };
 A.reiniciar = () => { if (confirm("Apagar tudo e voltar a demonstração ao início?")) { Gestao.reiniciar(); location.reload(); } };
 
