@@ -16,7 +16,7 @@ const carrega = store => {
 };
 
 // 1. estoque: só os 10 produtos que o dono enviou, com os valores da anotação de 07/12
-const DONO = [[7, 'Clase A', 11.99, 40], [10, 'Kong', 14.99, 40], [5, 'Fox Verde', 13, 40], [5, 'Fox Azul', 13.5, 40], [3, 'Óleo', 15, 35],
+const DONO = [[7, 'Clase A', 11.99, 40], [10, 'Kong', 14.99, 40] /* nome confirmado pelo usuário em 09/12 */, [5, 'Fox Verde', 13, 40], [5, 'Fox Azul', 13.5, 40], [3, 'Óleo', 15, 35],
   [14, 'Leave-in', 19.5, 40], [11, 'Perfume', 17.5, 35], [4, 'Shampoo Clase A', 22, 40], [3, 'Pomada P', 16.75, 30], [5, 'Kit Barba', 60, 100]];
 const st = {}, { Gestao, VIDEOS } = carrega(st), g = Gestao.dados();
 ok(g.produtos.length === 10, 'só os 10 produtos do dono', g.produtos.length);
@@ -49,12 +49,13 @@ ok(VIDEOS.every(v => fs.statSync(dir + 'estilos/' + v.arq).size < 1.5 * 1024 * 1
 
 // 3. vídeo de apresentação na capa
 const idx = ler('index.html');
-ok(/<video class="foto" id="capaVideo" poster="assets\/videos\/apresentacao\.jpg" muted loop playsinline preload="none"/.test(idx) && !/id="capaVideo"[^>]*autoplay/.test(idx), 'capa: vídeo sem baixar na abertura (preload none, sem autoplay no HTML)');
+ok(/<video class="foto" id="capaVideo" poster="assets\/videos\/apresentacao\.jpg" muted loop playsinline preload="none"/.test(idx) && idx.includes('id="capaFundo"') && !/id="capaVideo"[^>]*autoplay/.test(idx), 'capa: vídeo sem baixar na abertura (preload none, sem autoplay no HTML)');
 ok(/addEventListener\("load", \(\) => setTimeout\(tocar, 300\)/.test(idx) && idx.includes('v.src = "assets/videos/apresentacao.mp4"'), 'capa: vídeo começa depois que a página carrega');
 ok(fs.existsSync(dir + 'videos/apresentacao.mp4') && fs.existsSync(dir + 'videos/apresentacao.jpg'), 'arquivos do vídeo de apresentação');
 ok(/prefers-reduced-motion: reduce\)"\)\.matches \|\| c\.saveData \|\| /.test(idx), 'vídeo da capa para quem pede menos movimento ou economia de dados');
 
-// alertas da auditoria: sinal do ganho e backup restaurado
+// alertas da auditoria: sinal do ganho, cartão da comissão e backup restaurado
+ok(ler('assets/gestao-2.js').includes('liq >= 0 ? "bom" : "ruim"'), 'depois da comissão: negativo aparece em vermelho');
 const g2c = ler('assets/gestao-2.js');
 ok(g2c.includes('${v >= 0 ? "+" : ""}${v}%') && g2c.includes('ganho >= 0 ? "Ganho previsto" : "Prejuízo previsto"'), 'vendido abaixo do custo: mostra -20%, não +-20%');
 ok(/o\.gestao\.ajustes = \{ \.\.\.\(o\.gestao\.ajustes \|\| \{\}\), vinicius: 1, estoque0712: 1 \}/.test(g2c), 'backup restaurado mantém os produtos que vieram nele');

@@ -349,7 +349,7 @@ function cartaoAg(a) {
     <div class="tg"><span class="tag">${esc(nomeProf(a.barbeiro))}</span>${org}${extra}</div><div class="ac">${btSinal}${ac}<button class="b p" data-a="ver-ag" data-id="${a.id}" title="Detalhes">${ic("ellipsis")}</button></div></div>`;
 }
 // foto do profissional (ou as iniciais enquanto não houver foto)
-const fotoProf = (p, cls = "av") => p && fotoSegura(p.foto) ? `<img class="${cls} foto" src="${esc(fotoSegura(p.foto))}" alt="">` : `<span class="${cls}">${iniciais(p ? p.nome : "?")}</span>`;
+const fotoProf = (p, cls = "av") => p && fotoSegura(p.foto) ? `<img class="${cls} foto" src="${esc(fotoSegura(p.foto))}" alt="">` : `<span class="${cls}">${esc(iniciais(p ? p.nome : "?"))}</span>`;
 /* cartões dos barbeiros no topo do dia: mostram quem está livre e o previsto; clicar filtra o quadro */
 function cartoesBarbeiros(data, sel) {
   const profs = G().profissionais.filter(p => p.ativo), hoje = data === hojeISO();
@@ -887,6 +887,7 @@ TELAS.desempenho = () => {
     <input placeholder="Cliente" value="${esc(F.dCli || "")}" data-ch="filtroSel" data-k="dCli" style="width:150px">
     ${F.dHi || F.dHf || F.dCli ? `<button class="b p" data-a="dLimpa">${ic("x")}Limpar</button>` : ""}</div>
   ${cartoesEquipe(profs, rTodos, prof)}
+  ${rankingEquipe(profs, rTodos, de, ate)}
   <div class="kpis">${kpi("Atendimentos", r.qtd, `${dC(de)} a ${dC(ate)}`)}${kpi("Faturado", reais(r.valor), `ticket ${reais(r.qtd ? r.valor / r.qtd : 0)}`)}${kpi("Comissão de serviços", reais(r.comServ))}${kpi("Comissão de vendas", reais(r.comVenda))}${kpi("Comissão total", reais(r.com), r.valor ? `${Math.round(r.com / r.valor * 100)}% do faturado` : "", "bom")}</div>
   <div class="g2i">
     <div class="pn cartao"><h3>${ic("users")} Comissão por barbeiro <span class="d">serviços + vendas</span></h3>${hbar(rTodos.porProf.map(x => ({ n: nomeProf(x.id), v: r2(x.com), f: `${reais(x.com)} · ${x.qtd} atend.` })).sort((a, b) => b.v - a.v))}
@@ -899,6 +900,27 @@ TELAS.desempenho = () => {
     ${r.linhas.slice(0, 400).map(l => `<tr class="clic" data-a="ver-comanda" data-id="${l.id}"><td>${dC(l.data)}</td><td>${hhmm(l.hora)}</td><td>${esc(l.cliente)}</td><td>${esc(nomeProf(l.prof))}</td><td class="sub">${esc(l.itens)}${l.pacote ? ' <span class="tag verde">clube</span>' : ""}</td><td class="n">${reais(l.valor)}</td><td class="n ouro">${reais(l.com)}</td></tr>`).join("") || vazio("Nada no período.", 7)}
     </tbody></table></div></div>`;
 };
+/* ranking da equipe no período (mesmos filtros de data/horário/cliente, todos os barbeiros) */
+const RK_CRIT = [["valor", "Faturamento"], ["qtd", "Atendimentos"], ["ticket", "Ticket médio"], ["nota", "Avaliação"]];
+function rankingEquipe(profs, r, de, ate) {
+  const crit = RK_CRIT.some(([k]) => k === S.filtro.rkC) ? S.filtro.rkC : "valor";
+  const avs = G().avaliacoes.filter(a => a.data >= de && a.data <= ate);
+  const lin = profs.map(p => { const x = r.porProf.find(y => y.id === p.id) || { qtd: 0, valor: 0, com: 0 }, av = avs.filter(a => a.profissional === p.id);
+    return { p, qtd: x.qtd, valor: r2(x.valor), com: r2(x.com), ticket: x.qtd ? r2(x.valor / x.qtd) : 0, nota: av.length ? av.reduce((t, a) => t + a.nota, 0) / av.length : 0, navs: av.length }; });
+  lin.sort((a, b) => b[crit] - a[crit] || b.valor - a.valor);
+  const fmt = (l, k) => k === "valor" || k === "ticket" ? reais(l[k]) : k === "qtd" ? `${l.qtd} atend.` : l.navs ? `${l.nota.toFixed(1).replace(".", ",")} ★` : "sem nota";
+  const max = Math.max(1e-9, ...lin.map(l => l[crit])), med = ["🥇", "🥈", "🥉"];
+  const pod = lin.slice(0, 3), ordem = pod.length === 3 ? [pod[1], pod[0], pod[2]] : pod;   // pódio: 2º, 1º, 3º
+  return `<div class="pn cartao rk"><h3>${ic("trophy")} Ranking da equipe <span class="d">${dC(de)} a ${dC(ate)}</span>
+      <span class="abas rk-abas">${RK_CRIT.map(([k, t]) => `<button class="${crit === k ? "on" : ""}" data-a="rkCrit" data-v="${k}">${t}</button>`).join("")}</span></h3>
+    <div class="rk-podio">${ordem.map(l => { const pos = lin.indexOf(l); return `<div class="rk-deg p${pos + 1}">${fotoProf(l.p, "av rk-av")}<span class="rk-med">${med[pos]}</span>
+      <b>${esc(l.p.nome.split(" ")[0])}</b><em>${fmt(l, crit)}</em><div class="rk-base">${pos + 1}º</div></div>`; }).join("")}</div>
+    <table class="t rk-t"><thead><tr><th>#</th><th>Barbeiro</th><th class="n">Faturamento</th><th class="n">Atend.</th><th class="n">Ticket</th><th class="n">Avaliação</th><th class="n">Comissão</th><th style="width:22%"></th></tr></thead><tbody>
+    ${lin.map((l, i) => `<tr><td><b>${i < 3 ? med[i] : i + 1 + "º"}</b></td><td><span style="display:flex;gap:8px;align-items:center">${fotoProf(l.p, "av mini")}<b>${esc(l.p.nome)}</b></span></td>
+      <td class="n">${reais(l.valor)}</td><td class="n">${l.qtd}</td><td class="n">${reais(l.ticket)}</td><td class="n">${l.navs ? l.nota.toFixed(1).replace(".", ",") + " ★" : "—"}</td><td class="n ouro">${reais(l.com)}</td>
+      <td><div class="rk-barra"><i style="width:${Math.max(0, l[crit] / max * 100)}%"></i></div></td></tr>`).join("")}</tbody></table></div>`;
+}
+A.rkCrit = d => { S.filtro.rkC = d.v; desenhar(); };
 function cartoesEquipe(profs, r, sel) {
   return `<div class="barbcards">${[{ id: "", nome: "Equipe toda" }, ...profs].map(p => { const x = p.id ? r.porProf.find(y => y.id === p.id) || { qtd: 0, valor: 0, com: 0 } : null;
     return `<button class="bcard ${sel === p.id ? "on" : ""}" data-a="dProf" data-id="${p.id}">${p.id ? fotoProf(p) : `<span class="av">${ic("users")}</span>`}<span class="bi"><b>${esc(p.nome)}</b>

@@ -206,6 +206,16 @@ table.t{width:100%;border-collapse:collapse;font-size:.83rem}
 .prof.on{border-color:var(--ouro);background:#221c10}
 .prof small{display:block;font-size:.73rem}
 /* cartões dos barbeiros (atendimentos do dia e desempenho) */
+.rk{margin-bottom:14px}.rk h3{flex-wrap:wrap}.rk-abas{margin-left:auto}
+.rk-podio{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:10px 0 18px}
+.rk-deg{display:flex;flex-direction:column;align-items:center;gap:4px;width:150px;text-align:center}
+.rk-deg .rk-av{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--ouro3);font-size:1.2rem;display:grid;place-items:center;background:#1d1a14}
+.rk-deg.p1 .rk-av{width:84px;height:84px;border-color:var(--ouro);box-shadow:0 0 0 4px rgba(212,175,95,.15),0 0 30px rgba(212,175,95,.35)}
+.rk-med{font-size:1.4rem;margin-top:-18px}.rk-deg b{font-size:.95rem}.rk-deg em{font-style:normal;color:var(--ouro2);font-variant-numeric:tabular-nums;font-size:.85rem}
+.rk-base{width:100%;margin-top:6px;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#2a2210,#15120c);border:1px solid var(--ouro3);border-bottom:0;display:grid;place-items:center;font:700 1.2rem var(--serif,serif);color:var(--ouro2)}
+.rk-deg.p1 .rk-base{height:96px}.rk-deg.p2 .rk-base{height:68px}.rk-deg.p3 .rk-base{height:48px}
+.rk-barra{height:8px;border-radius:5px;background:#221d12;overflow:hidden}.rk-barra i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--ouro3),var(--ouro2));transition:width .6s ease}
+@media(max-width:700px){.rk-deg{width:31%}.rk-abas{margin-left:0}.rk-t th:nth-child(5),.rk-t td:nth-child(5),.rk-t th:nth-child(8),.rk-t td:nth-child(8){display:none}}
 .barbcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px;margin-bottom:14px}
 .g2i{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .pn{min-width:0}

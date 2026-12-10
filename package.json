@@ -4,7 +4,7 @@
   "private": true,
   "description": "Demonstração do sistema da Barbearia Meu Nobre (site, gestão e app do barbeiro).",
   "scripts": {
-    "test": "node tests/teste-v4.js && node tests/teste-v5.js && node tests/teste-v6.js && node tests/teste-v7.js && node tests/teste-v8.js && node tests/teste-v9.js"
+    "test": "node tests/teste-v4.js && node tests/teste-v5.js && node tests/teste-v6.js && node tests/teste-v7.js && node tests/teste-v8.js && node tests/teste-v9.js && node tests/teste-v10.js"
   },
   "engines": { "node": ">=20" }
 }
