@@ -1,0 +1,22 @@
+{
+  "name": "meunobre-servidor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Back-end da Barbearia Meu Nobre: agenda compartilhada, login e gestão (Node.js + PostgreSQL).",
+  "main": "servidor.js",
+  "scripts": {
+    "start": "node servidor.js",
+    "acessos": "node criar-acessos.js",
+    "test": "node teste/teste-servidor.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}

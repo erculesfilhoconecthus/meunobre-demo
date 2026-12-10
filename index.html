@@ -267,6 +267,7 @@ section .lead{text-align:center;color:var(--suave);margin:10px auto 36px;max-wid
 .pix .qr svg{display:block;width:100%;height:auto}
 .pix textarea{width:100%;font:.72rem/1.35 monospace;background:var(--preto);color:var(--texto);border:1px solid var(--linha);border-radius:8px;padding:8px;resize:none}
 .pix small{display:block;color:var(--suave);font-size:.76rem;margin-top:6px}
+.pix-passos{margin-top:10px;padding:10px 12px;border:1px solid var(--ouro2);border-radius:10px;font-size:.82rem;line-height:1.45;text-align:left}
 .pix .quem{margin-top:12px;border-top:1px solid var(--linha);padding-top:10px}
 .pix .quem h5{font-size:.95rem;color:var(--texto);margin-bottom:6px}
 .pix .quem .lin{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:.82rem;border-bottom:1px dashed var(--linha)}
@@ -657,6 +658,8 @@ footer a{color:var(--suave)}
 
 <div class="toast" id="toast"></div>
 
+<script src="assets/modo.js"></script>
+<script src="assets/servidor.js"></script>
 <script src="assets/dados.js"></script>
 <script src="assets/vendor/qrcode.js"></script>
 <script src="assets/gestao-dados.js"></script>
@@ -1049,7 +1052,8 @@ function blocoPix(ag) {
     <textarea id="pixCod" rows="3" readonly>${escH(ag.sinal.pix)}</textarea>
     <button class="btn btn-ouro" id="pixCopiar" style="width:100%;margin-top:8px">Copiar código Pix</button>
     <div class="quem"><h5>Quem vai receber</h5>${quemRecebe(s).map(([k, v]) => `<div class="lin"><span>${escH(k)}</span><b>${escH(v)}</b></div>`).join("")}</div>
-    <small>Confira esses dados no app do banco antes de pagar. Depois de pagar, envie o comprovante no WhatsApp abaixo.</small></div>`;
+    <small>Confira esses dados no app do banco antes de pagar.</small>
+    <div class="pix-passos"><b>Depois de pagar:</b> toque em <b>📎 Enviar comprovante no WhatsApp</b> e mande o print do comprovante na conversa. O horário só fica confirmado quando a barbearia recebe o comprovante. <b>Sem o comprovante, o horário pode ser cancelado.</b></div></div>`;
 }
 document.addEventListener("click", async e => { if (e.target.id !== "pixCopiar") return; try { await navigator.clipboard.writeText($("pixCod").value); aviso("Código Pix copiado ✔ Cole no app do seu banco."); } catch { $("pixCod").select(); } });
 
@@ -1076,8 +1080,11 @@ $("confirmar").onclick = () => {
       : `🎁 <b>Crie sua conta${pctC ? ` e ganhe ${pctC}% de desconto` : ""}</b> neste atendimento, além do cartão fidelidade e do presente de aniversário. <a class="btn btn-ouro" href="cliente.html#criar" target="_blank" rel="noopener" style="width:100%;margin-top:10px;padding:10px">Criar minha conta</a>`;
     const linhas = ag.servicos.map(id => `• ${SERV_POR_ID[id].nome}: ${moeda(SERV_POR_ID[id].preco)}`).join("\n");
     const msg = `Olá, Meu Nobre! 👑 Acabei de agendar pelo site:\n\n*Nome:* ${ag.cliente}\n*Data:* ${fmtData(ag.data)}\n*Horário:* ${hhmm(ag.inicio)} às ${hhmm(ag.fim)}\n*Barbeiro:* ${nomeBarbeiro(ag.barbeiro)}\n\n*Serviços:*\n${linhas}\n\n*Total:* ${moeda(ag.total)}` + (ag.sinal ? `\n*Sinal Pix:* ${moeda(ag.sinal.valor)} (${ag.sinal.status === "pago" ? "já pago" : "comprovante em anexo"})` : "") + (ag.obs ? `\n*Obs.:* ${ag.obs}` : "") + (ag.extras || []).map(x => `\n*${x.rotulo}* ${x.valor}`).join("") + (antigo ? `\n\n_Remarcado: era ${fmtData(antigo.data)} às ${hhmm(antigo.inicio)}._` : "") + `\n\nCódigo: ${ag.id.slice(-6)}`;
-    $("msgPrev").textContent = msg;
-    $("lnkWhats").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+    const comprovante = !!(ag.sinal && ag.sinal.status === "pendente");
+    const msgF = comprovante ? msg + "\n\n📎 Segue o comprovante do Pix do sinal:" : msg;
+    $("msgPrev").textContent = msgF;
+    $("lnkWhats").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msgF)}`;
+    $("lnkWhats").textContent = comprovante ? "📎 Enviar comprovante no WhatsApp" : "Enviar no WhatsApp";
     const d = parseISO(ag.data), f = m => `${ag.data.replace(/-/g, "")}T${pad(Math.floor(m / 60))}${pad(m % 60)}00`;
     $("lnkAgenda").href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Barbearia Meu Nobre · " + ag.servicos.map(id => SERV_POR_ID[id].nome).join(" + "))}&dates=${f(ag.inicio)}/${f(ag.fim)}&ctz=America/Manaus&location=${encodeURIComponent(CONFIG.endereco)}&details=${encodeURIComponent("Barbeiro: " + nomeBarbeiro(ag.barbeiro) + "\nRota: " + CONFIG.rotas.google)}`;
     $("dicaVolta").textContent = `Dica do barbeiro: um degradê fica no ponto por cerca de 3 semanas. Lá pelo dia ${(() => { const x = new Date(d); x.setDate(x.getDate() + 21); return `${x.getDate()}/${pad(x.getMonth() + 1)}`; })()} vale marcar o próximo. 😉`;

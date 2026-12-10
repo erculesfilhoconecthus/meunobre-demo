@@ -591,6 +591,7 @@ const Gestao = {
   // sinal pago de um horário cancelado: devolve (no prazo) ou fica com a barbearia (entra no caixa)
   destinoSinal(a, motivo) { if (!a.sinal || a.sinal.status !== "pago") return null;
     if (this.sinalDevolvivel(a)) return { ...a.sinal, status: "devolver" };
+    if (window.Servidor) return { ...a.sinal, status: "retido" }; // sistema real: o servidor lança no financeiro (uma vez só, com o horário travado)
     this.dados().lancamentos.push({ id: uid("lc"), data: hojeISO(), tipo: "E", desc: `Sinal retido (${motivo}) · ${a.cliente}`, valor: a.sinal.valor, conta: "banco", categoria: "Atendimentos", ref: a.id });
     this.salvar("sinal"); return { ...a.sinal, status: "retido" }; },
   cancelarPeloCliente(agId) {
@@ -606,7 +607,9 @@ const Gestao = {
     const patch = { canceladoPor: "cliente" };
     if (a.sinal && a.sinal.status === "pago") patch.sinal = this.destinoSinal(a, "cliente cancelou fora do prazo");
     if (a.sinal && a.sinal.status === "pendente") patch.sinal = { ...a.sinal, status: "cancelado" };
-    Api.atualizar(agId, patch); Api.mudarStatus(agId, "cancelado"); this.avisarEspera(a); return Api.ag(agId);
+    if (window.Servidor) Api.atualizar(agId, { ...patch, status: "cancelado" }); // sistema real: um pedido só, nada fica pela metade
+    else { Api.atualizar(agId, patch); Api.mudarStatus(agId, "cancelado"); }
+    this.avisarEspera(a); return Api.ag(agId);
   },
   // quando um horário abre, quem está na lista de espera daquele dia ganha um aviso pronto para enviar
   avisarEspera(a) {
@@ -619,7 +622,11 @@ const Gestao = {
   },
   /* faltas e bloqueio de clientes (faltoso ou agendamento falso) */
   registrarFalta(a) {
+    // sistema real: o servidor retém o sinal, lança no financeiro e anota a falta (vale também para o app do barbeiro)
+    if (window.Servidor) return null;
     const c = a.clienteId ? this.cliente(a.clienteId) : this.clientePorFone(a.fone); if (!c) return null;
+    // marcado por conta ainda não confirmada pela equipe: não pesa no cadastro do dono do número
+    if (a.conta && (this.dados().clientes || []).some(x => x.conta && x.conta.confirmada === false && x.conta.id === a.conta)) return null;
     c.faltas = c.faltas || []; if (c.faltas.some(f => f.ag === a.id)) return c;
     c.faltas.push({ data: a.data, ag: a.id });
     if (a.sinal && a.sinal.status === "pago") { Api.atualizar(a.id, { sinal: { ...a.sinal, status: "retido" } });
@@ -732,6 +739,9 @@ const Gestao = {
 };
 
 /* ===================== aplica no site o que o dono cadastrou ===================== */
+// sistema real: gestão gravada no servidor, login e senhas conferidos lá (assets/servidor.js)
+if (window.Servidor) Servidor.ligarGestao(Gestao);
+
 (function aplicarNoSite() {
   const g = Gestao.dados(), n = g.negocio;
   const wa = (n.whatsapp || "").replace(/\D/g, "");
