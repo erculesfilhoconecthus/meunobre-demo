@@ -58,7 +58,7 @@ ok(/prefers-reduced-motion: reduce\)"\)\.matches \|\| c\.saveData \|\| /.test(id
 ok(ler('assets/gestao-2.js').includes('liq >= 0 ? "bom" : "ruim"'), 'depois da comissão: negativo aparece em vermelho');
 const g2c = ler('assets/gestao-2.js');
 ok(g2c.includes('${v >= 0 ? "+" : ""}${v}%') && g2c.includes('ganho >= 0 ? "Ganho previsto" : "Prejuízo previsto"'), 'vendido abaixo do custo: mostra -20%, não +-20%');
-ok(/o\.gestao\.ajustes = \{ \.\.\.\(o\.gestao\.ajustes \|\| \{\}\), vinicius: 1, estoque0712: 1 \}/.test(g2c), 'backup restaurado mantém os produtos que vieram nele');
+ok(/o\.gestao\.ajustes = \{ \.\.\.\(o\.gestao\.ajustes \|\| \{\}\), vinicius: 1, estoque0712: 1, bluefit: 1 \}/.test(g2c), 'backup restaurado mantém os produtos que vieram nele');
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTudo certo.');
 process.exit(falhas ? 1 : 0);

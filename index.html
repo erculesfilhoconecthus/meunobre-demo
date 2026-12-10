@@ -59,6 +59,10 @@ header .btn{padding:9px 16px;font-size:.85rem}
 .capa-midia{position:absolute;inset:0;z-index:-2;overflow:hidden;background:#0b0a08}
 .capa .foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%;filter:saturate(.9) contrast(1.05)}
 .capa-fundo{display:none}
+.som-capa{position:absolute;right:calc(max(4vw,(100vw - 1240px) / 2) + 14px);top:calc(50% + min(40vw,600px) * .375 - 56px);z-index:3;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:30px;border:1px solid var(--ouro3);background:rgba(0,0,0,.62);color:var(--texto);font:600 .85rem/1 inherit;cursor:pointer;backdrop-filter:blur(6px)}
+.som-capa[hidden]{display:none}.som-capa:hover{border-color:var(--ouro)}.som-capa.ligado .tx{display:none}
+@media(max-width:899px){.som-capa{top:auto;bottom:96px;right:12px}}
+
 .capa .wrap{position:relative;z-index:1}
 .brilhos{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .flutua{position:absolute;z-index:0;pointer-events:none;color:var(--ouro);opacity:.13;font-size:2.4rem;animation:flutua 9s ease-in-out infinite}
@@ -104,6 +108,19 @@ header .btn{padding:9px 16px;font-size:.85rem}
   .casa-foto.tilt{position:relative;border-radius:18px}
   .tilt::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(241,212,140,.22),transparent 55%)}
   .tilt:hover::before{opacity:1}
+  .tilt{position:relative}
+  /* seções: brilhos dourados subindo devagar ao fundo (camada própria, sem repintar a página) */
+  main > section:not(#inicio){position:relative;isolation:isolate;overflow:hidden}
+  main > section:not(#inicio)::after{content:"";position:absolute;left:0;right:0;top:0;height:200%;z-index:-1;pointer-events:none;opacity:.55;
+    background-image:radial-gradient(circle,rgba(241,212,140,.55) 0 1.2px,transparent 2px),radial-gradient(circle,rgba(241,212,140,.35) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(241,212,140,.25) 0 1.6px,transparent 2.4px);
+    background-size:230px 260px,170px 190px,310px 340px;background-position:20px 40px,90px 120px,160px 10px;animation:deriva 60s linear infinite;will-change:transform}
+  @keyframes deriva{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+  main > section.fora::after{animation-play-state:paused}
+  /* títulos das seções: reflexo dourado passa uma vez quando aparecem */
+  section h2.revela.on{background:linear-gradient(100deg,var(--ouro2) 40%,#fff6d8 50%,var(--ouro2) 60%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:varre 1.8s ease .25s both}
+  @keyframes varre{from{background-position:100% 0}to{background-position:0 0}}
+  /* luz dourada suave que segue o mouse */
+  .luz{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(420px circle at var(--lx,-999px) var(--ly,-999px),rgba(212,175,95,.07),transparent 60%)}
 }
 @media(min-width:900px){.capa h1{font-size:clamp(2.5rem,4.6vw,4.6rem)}}
 .capa .slogan{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:clamp(1.4rem,3.6vw,2rem);color:var(--texto);opacity:.92}
@@ -288,19 +305,22 @@ section .lead{text-align:center;color:var(--suave);margin:10px auto 36px;max-wid
 .proposta{display:block;width:fit-content;margin:-20px auto 30px;font-size:.75rem;color:var(--ouro2);border:1px dashed var(--ouro3);padding:4px 12px;border-radius:999px}
 
 /* como chegar */
-.chegar{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
-.chegar-esq{display:grid;gap:18px;align-content:start}
-.rota-video{margin:0;border-radius:var(--raio);overflow:hidden;border:1px solid var(--ouro3);background:radial-gradient(ellipse at 50% 30%,rgba(212,175,95,.16),transparent 60%),var(--preto)}
-.rota-video video{display:block;width:100%;height:min(560px,75vh);object-fit:contain;background:transparent}
+.chegar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:stretch}
+/* vídeo da mesma altura do cartão ao lado: o vídeo inteiro no centro e as laterais com a própria imagem desfocada */
+.rota-video{margin:0;display:flex;flex-direction:column;border-radius:var(--raio);overflow:hidden;border:1px solid var(--ouro3);background:var(--preto)}
+.rv-palco{position:relative;flex:1;min-height:420px;overflow:hidden;background:#000}
+.rv-fundo{position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(24px) brightness(.45);pointer-events:none}
+.rota-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
+.rv-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:12px;background:none;border:0;color:var(--texto);cursor:pointer;z-index:2}
+.rv-play span{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;padding-left:8px;font-size:2.2rem;color:#1a1408;background:linear-gradient(135deg,var(--ouro2),var(--ouro));box-shadow:0 0 0 10px rgba(212,175,95,.18),0 12px 40px rgba(0,0,0,.6);transition:transform .25s}
+.rv-play b{font-size:.95rem;letter-spacing:.02em;background:rgba(0,0,0,.6);padding:6px 14px;border-radius:30px;border:1px solid var(--ouro3)}
+.rv-play:hover span,.rv-play:focus-visible span{transform:scale(1.08)}
+@media(prefers-reduced-motion:no-preference){.rv-play span{animation:rvPulso 2.2s ease-in-out infinite}@keyframes rvPulso{0%,100%{box-shadow:0 0 0 10px rgba(212,175,95,.18),0 12px 40px rgba(0,0,0,.6)}50%{box-shadow:0 0 0 20px rgba(212,175,95,.06),0 12px 40px rgba(0,0,0,.6)}}}
+.rota-video.tocando .rv-play{display:none}
 .rota-video figcaption{padding:10px 16px 12px;font-size:.86rem;color:var(--suave);border-top:1px solid var(--linha)}
 .rota-video figcaption b{color:var(--ouro2)}
-@media(max-width:860px){.chegar{grid-template-columns:1fr}}
-.mapa{position:relative;min-height:320px;border-radius:var(--raio);overflow:hidden;border:1px solid var(--linha);background:
-  radial-gradient(circle at 50% 45%,rgba(212,175,95,.22),transparent 40%),
-  repeating-linear-gradient(0deg,transparent 0 38px,rgba(212,175,95,.06) 38px 39px),repeating-linear-gradient(90deg,transparent 0 38px,rgba(212,175,95,.06) 38px 39px),var(--preto2);display:grid;place-items:center;text-align:center}
-.mapa iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:invert(.92) hue-rotate(180deg) saturate(.6) brightness(.95)}
-.mapa .pino{font-size:2.6rem;animation:pula 1.6s ease-in-out infinite}
-@keyframes pula{50%{transform:translateY(-8px)}}
+@media(max-width:860px){.chegar{grid-template-columns:1fr}.rv-palco{flex:none;min-height:0;height:min(78vh,620px)}}
+
 .info{padding:24px;display:flex;flex-direction:column;gap:16px}
 .info h3{font-family:var(--serif);color:var(--ouro2);letter-spacing:.04em}
 .gps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -373,6 +393,7 @@ footer a{color:var(--suave)}
 </header>
 
 <div class="progresso" id="progresso" aria-hidden="true"></div>
+<div class="luz" id="luz" aria-hidden="true" hidden></div>
 <main>
   <!-- CAPA -->
   <div class="capa" id="inicio">
@@ -380,6 +401,7 @@ footer a{color:var(--suave)}
     <div class="flutua f1" aria-hidden="true">✂</div><div class="flutua f2" aria-hidden="true">♛</div><div class="flutua f3" aria-hidden="true">✦</div><div class="flutua f4" aria-hidden="true">✂</div>
     <div class="capa-midia" id="capaMidia"><canvas class="capa-fundo" id="capaFundo" width="48" height="30" aria-hidden="true"></canvas>
       <video class="foto" id="capaVideo" poster="assets/videos/apresentacao.jpg" muted loop playsinline preload="none" aria-label="Vídeo de apresentação: a fachada e o salão da Barbearia Meu Nobre"></video></div>
+      <button class="som-capa" id="somCapa" aria-label="Ligar o som do vídeo" hidden><span class="ic">🔊</span><span class="tx">Ligar o som</span></button>
     <div class="wrap">
       <div class="eyebrow"><img src="assets/logo.jpg" alt="">Cidade Nova · Manaus</div>
       <h1>Barbearia Meu Nobre</h1>
@@ -525,13 +547,11 @@ footer a{color:var(--suave)}
       <h2 class="revela">Como chegar</h2>
       <p class="lead revela">Toque no aplicativo que você usa e a rota abre direto no GPS.</p>
       <div class="chegar">
-        <div class="chegar-esq">
-          <div class="mapa revela" id="mapa">
-            <div><div class="pino">📍</div><p style="margin:8px 0 14px;color:var(--suave);font-size:.9rem" id="endMapa"></p><button class="btn btn-linha" id="carregaMapa">Ver mapa aqui</button></div>
-          </div>
-          <figure class="rota-video revela zoom"><video src="assets/videos/como-chegar.mp4" poster="assets/videos/como-chegar.jpg" controls playsinline preload="none" aria-label="Vídeo: o caminho até a Barbearia Meu Nobre, visto de cima"></video>
-            <figcaption>🎬 <b>Veja o caminho</b> até a barbearia antes de sair de casa.</figcaption></figure>
-        </div>
+        <figure class="rota-video revela zoom">
+          <div class="rv-palco"><img class="rv-fundo" src="assets/videos/como-chegar.jpg" alt="" aria-hidden="true" loading="lazy">
+            <video id="rotaVideo" src="assets/videos/como-chegar.mp4" poster="assets/videos/como-chegar.jpg" playsinline preload="none" aria-label="Vídeo: o caminho até a Barbearia Meu Nobre, visto de cima"></video>
+            <button class="rv-play" id="rotaPlay" aria-label="Assistir ao vídeo de como chegar"><span>▶</span><b>Assistir ao caminho</b></button></div>
+          <figcaption>🎬 <b>Veja o caminho</b> até a barbearia antes de sair de casa.</figcaption></figure>
         <div class="info cartao revela">
           <div><h3>Barbearia Meu Nobre</h3><p id="endereco" style="color:var(--suave);margin-top:4px"></p></div>
           <div class="gps" id="gpsSecao"></div>
@@ -670,8 +690,13 @@ $("lnkRotaModal").onclick = () => { $("mRotaEnd").textContent = CONFIG.endereco 
 $("copiarModal").onclick = async () => { try { await navigator.clipboard.writeText(CONFIG.endereco); aviso("Endereço copiado ✔"); } catch { aviso(CONFIG.endereco); } };
 // botões do pop-up de confirmação: marcam ✓ ao abrir e o pop-up continua aberto
 ["lnkWhats", "lnkAgenda"].forEach(id => $(id).addEventListener("click", () => $(id).classList.add("feito")));
-$("endereco").textContent = $("endMapa").textContent = CONFIG.endereco;
-$("carregaMapa").onclick = () => { const f = document.createElement("iframe"); f.src = CONFIG.rotas.embed; f.title = "Mapa da Barbearia Meu Nobre"; f.loading = "lazy"; f.referrerPolicy = "no-referrer"; $("mapa").replaceChildren(f); };
+$("endereco").textContent = CONFIG.endereco;
+// vídeo de como chegar: botão grande no centro; ao tocar, aparecem os controles; a capa se cala para não brigar
+(() => { const v = $("rotaVideo"), f = v.closest(".rota-video");
+  $("rotaPlay").onclick = () => { v.controls = true; f.classList.add("tocando"); v.play().catch(() => {}); };
+  v.addEventListener("play", () => { f.classList.add("tocando"); document.dispatchEvent(new CustomEvent("outroVideo", { detail: true })); });
+  v.addEventListener("ended", () => { f.classList.remove("tocando"); v.controls = false; });
+  v.addEventListener("pause", () => document.dispatchEvent(new CustomEvent("outroVideo", { detail: false }))); })();
 $("copiar").onclick = async () => { try { await navigator.clipboard.writeText(CONFIG.endereco); aviso("Endereço copiado ✔"); } catch { aviso(CONFIG.endereco); } };
 $("privLink").onclick = e => { e.preventDefault(); $("priv").classList.add("on"); };
 $("ticker").innerHTML = Array(2).fill(["DEGRADÊ", "BARBOTERAPIA", "TESOURA", "PLATINADO", "SOBRANCELHA", "HIDRATAÇÃO", "MEU NOBRE"].map(t => `<span>${t}</span>`).join("")).join("");
@@ -687,6 +712,9 @@ document.querySelectorAll(".revela").forEach(el => io ? io.observe(el) : el.clas
 /* ---------- movimento: revelar em sequência, progresso da página, brilhos flutuando e cartões que inclinam ---------- */
 const MOVE = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (MOVE) {
+  // os brilhos de fundo de cada seção só se mexem enquanto a seção está na tela
+  if ("IntersectionObserver" in window) { const so = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("fora", !e.isIntersecting)));
+    document.querySelectorAll("main > section:not(#inicio)").forEach(sec => so.observe(sec)); }
   // irmãos aparecem um depois do outro
   document.querySelectorAll(".revela").forEach(el => { const irmaos = [...el.parentElement.children].filter(x => x.classList.contains("revela")), i = irmaos.indexOf(el);
     if (i > 0) { el.style.transitionDelay = Math.min(i, 5) * 90 + "ms"; el.addEventListener("transitionend", () => el.style.transitionDelay = "", { once: true }); } });
@@ -708,12 +736,21 @@ if (MOVE) {
     liga(); })();
   // cartões inclinam e acendem onde o mouse passa (só com mouse)
   if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
-    const alvo = ".estilo,.foto-card,.video,.casa-foto";
-    const marca = () => document.querySelectorAll(alvo).forEach(el => el.classList.add("tilt"));
-    marca(); setTimeout(marca, 1500);
-    document.addEventListener("pointermove", e => { const el = e.target.closest && e.target.closest(".tilt"); if (!el) return; const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
-      el.style.setProperty("--mx", px * 100 + "%"); el.style.setProperty("--my", py * 100 + "%"); el.style.transform = `perspective(800px) rotateY(${(px - .5) * 7}deg) rotateX(${(.5 - py) * 7}deg) translateY(-3px)`; });
+    // todos os cartões do site, inclusive os que aparecem depois (serviços, barbeiros, planos, avaliações)
+    const alvo = ".estilo,.foto-card,.video,.casa-foto,.serv,.barb,.plano,.promo,.av.cartao,.rota-video";
+    document.addEventListener("pointermove", e => { const el = e.target.closest && e.target.closest(alvo); if (!el) return; el.classList.add("tilt");
+      const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height, g = r.width > 520 ? 3 : 7; // cartão grande inclina menos
+      el.style.setProperty("--mx", px * 100 + "%"); el.style.setProperty("--my", py * 100 + "%"); el.style.transform = `perspective(800px) rotateY(${(px - .5) * g}deg) rotateX(${(.5 - py) * g}deg) translateY(-3px)`; });
     document.addEventListener("pointerout", e => { const el = e.target.closest && e.target.closest(".tilt"); if (el && !el.contains(e.relatedTarget)) el.style.transform = ""; });
+    // luz dourada que acompanha o mouse
+    const luz = $("luz"); luz.hidden = false; let lp = false, lx = 0, ly = 0;
+    addEventListener("pointermove", e => { lx = e.clientX; ly = e.clientY; if (lp) return; lp = true; requestAnimationFrame(() => { lp = false; luz.style.setProperty("--lx", lx + "px"); luz.style.setProperty("--ly", ly + "px"); }); }, { passive: true });
+    // objetos flutuando (tesoura, coroa, estrela) nas laterais das seções
+    const ICS = ["✂", "♛", "✦"];
+    document.querySelectorAll("main > section:not(#inicio)").forEach((sec, i) => { if (sec.style.display === "none") return;
+      [0, 1].forEach(k => { const f = document.createElement("div"); f.className = "flutua"; f.setAttribute("aria-hidden", "true"); f.textContent = ICS[(i + k) % 3];
+        f.style.cssText = `${k ? "right" : "left"}:${3 + (i * 7 + k * 5) % 6}%;top:${18 + (i * 23 + k * 41) % 60}%;font-size:${1.5 + ((i + k) % 3) * .4}rem;animation-delay:-${(i * 2 + k * 3) % 9}s;z-index:-1`;
+        sec.appendChild(f); }); });
   }
 }
 
@@ -752,7 +789,7 @@ addEventListener("keydown", e => { if (!$("lightbox").classList.contains("on")) 
 function fundoDoVideo(v) {
   let ult = 0, rodando = false, vis = true;
   // em qualquer tela: o vídeo da capa pausa quando sai da tela e volta quando reaparece (economiza bateria no celular também)
-  if ("IntersectionObserver" in window) new IntersectionObserver(e => { vis = e[0].isIntersecting; if (vis) { v.play().catch(() => {}); liga(); } else v.pause(); }).observe($("capaMidia"));
+  if ("IntersectionObserver" in window) new IntersectionObserver(e => { vis = e[0].isIntersecting; if (vis && !capaCedeu) { v.play().catch(() => {}); liga(); } else if (!vis) v.pause(); }).observe($("capaMidia"));
   // o fundo desfocado só existe no computador, onde a moldura é horizontal
   const c = $("capaFundo"), desenhar = c && matchMedia("(min-width:900px)").matches, x = desenhar ? c.getContext("2d") : null;
   // só trabalha com a capa na tela, a aba aberta e o vídeo tocando; fora disso o laço para (não gasta bateria)
@@ -761,13 +798,35 @@ function fundoDoVideo(v) {
   function liga() { if (desenhar && !rodando && vis && !document.hidden && !v.paused) { rodando = true; requestAnimationFrame(desenha); } }
   v.addEventListener("play", liga); document.addEventListener("visibilitychange", liga); liga();
 }
+// som da capa: o vídeo toca com som; se o navegador exigir um gesto antes, toca mudo e liga o som no primeiro toque ou clique.
+// Ao rolar para baixo o volume vai sumindo até parar; outro vídeo com som (como chegar) faz a capa se calar.
+let capaVis = 1, capaCedeu = false;
+function somDaCapa(v) {
+  const b = $("somCapa"); let querSom = localStorage.getItem("meunobre.somCapa") !== "0", liberado = false;
+  const aplica = () => { const on = querSom && liberado && !capaCedeu; v.muted = !on; v.volume = Math.min(1, Math.max(0, capaVis * capaVis));
+    b.hidden = false; b.classList.toggle("ligado", on); b.querySelector(".ic").textContent = on ? "🔊" : "🔇"; b.querySelector(".tx").textContent = "Ligar o som"; b.setAttribute("aria-label", on ? "Desligar o som do vídeo" : "Ligar o som do vídeo"); };
+  const mudo = () => { liberado = false; v.muted = true; if (capaVis > 0 && !capaCedeu) v.play().catch(() => {}); aplica(); };
+  const tentar = () => { v.muted = !querSom; v.play().then(() => { liberado = !v.muted || liberado; aplica(); }).catch(() => { v.muted = true; if (capaVis > 0) v.play().catch(() => {}); aplica(); }); };
+  // o primeiro gesto da pessoa (clique, toque ou tecla) libera o som
+  // só clique e fim de toque contam como gesto para o navegador (arrastar para rolar e teclado não ligam o som)
+  const EVS = ["click", "touchend"];
+  const gesto = () => { if (!querSom || capaCedeu) return; liberado = true; aplica();
+    const ok = () => EVS.forEach(t => removeEventListener(t, gesto, true));
+    if (capaVis > 0) v.play().then(() => { if (v.muted || v.paused) mudo(); else ok(); }).catch(mudo); else ok(); };
+  EVS.forEach(t => addEventListener(t, gesto, { capture: true, passive: true }));
+  b.onclick = e => { e.stopPropagation(); querSom = v.muted; localStorage.setItem("meunobre.somCapa", querSom ? "1" : "0"); liberado = true; aplica(); if (capaVis > 0) v.play().then(() => { if (v.paused) mudo(); }).catch(mudo); };
+  // volume acompanha quanto da capa ainda está na tela
+  if ("IntersectionObserver" in window) new IntersectionObserver(e => { capaVis = e[0].intersectionRatio; aplica(); }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe($("capaMidia"));
+  document.addEventListener("outroVideo", e => { capaCedeu = e.detail; if (capaCedeu) v.pause(); aplica(); });
+  tentar();
+}
 // a imagem de espera também preenche o fundo antes do vídeo
 (() => { const c = $("capaFundo"); if (!c) return; const i = new Image(); i.onload = () => c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); i.src = "assets/videos/apresentacao.jpg"; })();
 // o vídeo só começa a baixar depois que a página terminou de carregar (o resto do site vem primeiro)
 (() => { const v = $("capaVideo"); if (!v) return;
   const c = navigator.connection || {};
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || c.saveData || /(^|-)2g$/.test(c.effectiveType || "")) return; // fica só a imagem
-  const tocar = () => { v.src = "assets/videos/apresentacao.mp4"; v.play().catch(() => {}); fundoDoVideo(v); };
+  const tocar = () => { v.src = "assets/videos/apresentacao.mp4"; somDaCapa(v); fundoDoVideo(v); };
   if (document.readyState === "complete") setTimeout(tocar, 300); else addEventListener("load", () => setTimeout(tocar, 300), { once: true }); })();
 $("videos").innerHTML = VIDEOS.map(v => `<div class="video"><video src="assets/estilos/${v.arq}" poster="assets/estilos/${v.capa}" muted loop playsinline preload="none" controls></video><p>${v.titulo}</p></div>`).join("");
 // vídeo toca sozinho (sem som) quando aparece na tela e pausa quando sai

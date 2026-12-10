@@ -379,6 +379,11 @@ const Gestao = {
       if (u4 && u4.nome === "Vinicius") u4.nome = "Vinicius Castro";
       g.ajustes = { ...(g.ajustes || {}), vinicius: 1 }; this._g = g; this.salvar();
     }
+    // ponto de referência corrigido pelo dono (09/12): Bluefit da Cidade Nova no lugar do Sumaúma, uma vez só
+    if (!(g.ajustes && g.ajustes.bluefit)) {
+      if (g.negocio && /suma[uú]ma/i.test(g.negocio.referencia || "")) g.negocio.referencia = CONFIG.referencia;
+      g.ajustes = { ...(g.ajustes || {}), bluefit: 1 }; this._g = g; this.salvar();
+    }
     // estoque real do dono (09/12): troca os produtos de exemplo pelos dele, uma vez só (as vendas antigas guardam nome e custo)
     if (!(g.ajustes && g.ajustes.estoque0712)) {
       g.produtos = PRODUTOS_DONO.map(p => ({ ...p }));

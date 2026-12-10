@@ -36,7 +36,11 @@ ok(/\.capa-midia\{[^}]*top:50%;transform:translateY\(-40%\)/.test(idx), 'moldura
 ok(/\.capa \.foto\{object-fit:contain;filter:none\}/.test(idx), 'vídeo inteiro, sem corte, dentro da moldura');
 
 // 4. vídeo de como chegar (no lugar da foto da fachada)
-ok(idx.includes('<figure class="rota-video revela zoom"><video src="assets/videos/como-chegar.mp4" poster="assets/videos/como-chegar.jpg" controls playsinline preload="none"'), 'vídeo de como chegar com controles, sem baixar antes do clique');
+ok(/<video id="rotaVideo" src="assets\/videos\/como-chegar\.mp4" poster="assets\/videos\/como-chegar\.jpg" playsinline preload="none"/.test(idx) && idx.includes('id="rotaPlay"'), 'vídeo de como chegar sem baixar antes do clique, com botão de play no centro');
+ok(!idx.includes('id="mapa"') && !idx.includes('carregaMapa'), 'mapa saiu do Como chegar');
+ok(/referencia: "Perto da academia Bluefit da Cidade Nova"/.test(ler('assets/dados.js')) && ler('assets/gestao-dados.js').includes('/suma[uú]ma/i.test(g.negocio.referencia'), 'referência: Bluefit da Cidade Nova (também nos dados salvos)');
+ok(idx.includes('function somDaCapa(v)') && idx.includes('capaVis * capaVis') && idx.includes('document.addEventListener("outroVideo"'), 'capa com som, volume some ao rolar e se cala quando o vídeo de rota toca');
+ok(/main > section:not\(#inicio\)::after\{/.test(idx) && idx.includes('section h2.revela.on{') && idx.includes('id="luz"') && idx.includes('.serv,.barb,.plano,.promo,.av.cartao,.rota-video'), 'efeitos no resto do site (brilhos, títulos, luz, cartões)');
 ok(fs.existsSync(path.join(raiz, 'assets/videos/como-chegar.mp4')) && fs.existsSync(path.join(raiz, 'assets/videos/como-chegar.jpg')), 'arquivos do vídeo de como chegar');
 ok(!idx.includes('fachada.jpg') && !fs.existsSync(path.join(raiz, 'assets/fotos/fachada.jpg')), 'foto da fachada saiu');
 const posChegar = idx.indexOf('<section id="chegar">'), posRota = idx.indexOf('class="rota-video'), posFaq = idx.indexOf('<!-- FAQ -->');

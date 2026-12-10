@@ -9,7 +9,7 @@ const CONFIG = {
   nome: "Barbearia Meu Nobre",
   cidade: "Manaus · AM",
   endereco: "Rua Rouxinol, 344 — Conj. Cidade Nova I, Manaus/AM · CEP 69095-020",
-  referencia: "Perto do Sumaúma Park Shopping",
+  referencia: "Perto da academia Bluefit da Cidade Nova",
   mapa: "https://www.google.com/maps/dir/?api=1&destination=Barbearia+Meu+Nobre+Rua+Rouxinol+344+Cidade+Nova+1+Manaus+Amazonas",
   rotas: {
     google: "https://www.google.com/maps/dir/?api=1&destination=Barbearia+Meu+Nobre+Rua+Rouxinol+344+Cidade+Nova+1+Manaus+Amazonas",
