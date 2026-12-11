@@ -46,6 +46,12 @@ jobs:
           npm ci
           npm test
 
+      - name: Server tests (Node.js + PostgreSQL embutido)
+        working-directory: servidor
+        run: |
+          npm ci
+          npm test
+
   deploy:
     needs: static-and-tests
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

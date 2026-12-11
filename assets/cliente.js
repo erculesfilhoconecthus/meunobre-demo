@@ -64,7 +64,7 @@ $("cCriar").onclick = () => {
   ls.set(SESSAO, r.c.id); lembrar(r.c); location.hash = ""; mostrar(); aviso("Conta criada ✔ Seu desconto de boas-vindas já está ativo.");
 };
 
-$("sair").onclick = () => { ls.del(SESSAO); location.hash = "entrar"; mostrar(); };
+$("sair").onclick = () => { ls.del(SESSAO); if (window.Servidor) Servidor.sair(); location.hash = "entrar"; mostrar(); };
 
 /* ---------- área logada ---------- */
 function conta(c) {
@@ -136,6 +136,11 @@ $("dSalvar").onclick = () => {
   const c = eu(); if (!c) return; const nome = $("dNome").value.trim().replace(/\s+/g, " ");
   if (nome.length < 3) return aviso("Informe seu nome.");
   if ($("dSenha").value && $("dSenha").value.length < 4) return aviso("A nova senha precisa de pelo menos 4 caracteres.");
+  if (window.Servidor) { // sistema real: o servidor confere e grava (a senha nunca fica no aparelho)
+    const erro = Servidor.salvarConta({ nome, nasc: $("dNasc").value, email: $("dEmail").value.trim(), optin: $("dOptin").checked, senha: $("dSenha").value || undefined });
+    if (erro) return aviso(erro);
+    const c2 = eu(); if (c2) lembrar(c2); mostrar(); return aviso("Dados salvos ✔");
+  }
   Object.assign(c, { nome, nasc: $("dNasc").value, email: $("dEmail").value.trim(), optin: $("dOptin").checked });
   if ($("dSenha").value) c.conta.senha = Gestao.hashSenha($("dSenha").value);
   Gestao.salvar("conta"); lembrar(c); mostrar(); aviso("Dados salvos ✔");

@@ -148,6 +148,7 @@ function gravarBanco(db, evento) {
 
 // Agendamentos de exemplo para a agenda não aparecer vazia.
 function semearExemplos() {
+  if (window.Servidor) return { agendamentos: [], bloqueios: [], criadoEm: dataISO(new Date()) }; // sistema real: nada de exemplo
   const ags = [];
   const nomes = ["Carlos M.", "João P.", "Ricardo S.", "André L.", "Bruno T.", "Felipe A.", "Marcos V.", "Thiago R.", "Paulo H.", "Igor N."];
   const servs = ["corte-degrade", "c-degrade-sobr", "corte-social", "barboterapia", "c-corte-barbo", "corte-militar", "barba-pezinho"];
@@ -286,5 +287,8 @@ const Api = {
     window.addEventListener("storage", e => { if (e.key === CHAVE && !canal) cb({ tipo: "sync" }); });
   },
 };
+
+// sistema real: as gravações da agenda passam pelo servidor (assets/servidor.js)
+if (window.Servidor) Servidor.ligarApi(Api);
 
 function nomeBarbeiro(id) { return (CONFIG.barbeiros.find(b => b.id === id) || {}).nome || "—"; }

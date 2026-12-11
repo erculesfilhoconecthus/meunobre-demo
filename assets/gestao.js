@@ -183,11 +183,11 @@ function entrar(u) {
   $("#login").style.display = "none"; $("#app").classList.add("on");
   $("#euNome").textContent = u.nome; ir(); relogio();
 }
-$("#lEntrar").onclick = () => { const u = Gestao.login($("#lUser").value, $("#lSenha").value); if (!u) return aviso("Usuário ou senha incorretos."); entrar(u); };
+$("#lEntrar").onclick = () => { const u = Gestao.login($("#lUser").value, $("#lSenha").value); if (!u) return aviso((window.Servidor && Servidor.ultimoErro) || "Usuário ou senha incorretos."); entrar(u); };
 $("#lSenha").onkeydown = e => { if (e.key === "Enter") $("#lEntrar").click(); };
 A.sair = () => modal({ titulo: "Sair do sistema?", html: `<p>Você vai sair como <b>${esc(S.user.nome)}</b>. Para entrar de novo é preciso usuário e senha.</p>
     ${G().comandas.some(c => c.status === "aberta") ? `<p class="dica" style="margin-top:8px">Há comandas em aberto. Elas continuam salvas.</p>` : ""}`,
-  botoes: [{ t: "Continuar aqui", a: fechar }, { t: `${ic("log-out")} Sair agora`, cls: "verm", a: () => { try { localStorage.removeItem("meunobre.gestao.user"); } catch {} location.hash = ""; location.reload(); } }] });
+  botoes: [{ t: "Continuar aqui", a: fechar }, { t: `${ic("log-out")} Sair agora`, cls: "verm", a: () => { try { localStorage.removeItem("meunobre.gestao.user"); } catch {} if (window.Servidor) Servidor.sair(); location.hash = ""; location.reload(); } }] });
 function relogio() { $("#relogio").textContent = hhmm(minutosAgora()); }
 setInterval(() => { if (!S.user) return; relogio(); if (!$("#mg").classList.contains("on") && ["inicio", "fila", "agenda"].includes(S.tela) && document.activeElement.tagName !== "INPUT") desenhar(); }, 30000);
 
@@ -340,9 +340,9 @@ function cartaoAg(a) {
     concluido: `<button class="b p" data-a="ver-comanda-ag" data-id="${a.id}">Ver comanda</button>`,
   }[s] || "";
   const cli = a.clienteId ? Gestao.cliente(a.clienteId) : null, sn = a.sinal;
-  const extra = (sn ? sn.status === "pago" ? `<span class="tag verde">sinal pago ${reais(sn.valor)}</span>` : sn.status === "pendente" ? `<span class="tag ouro">sinal pendente ${reais(sn.valor)}</span>` : "" : "")
+  const extra = (sn ? sn.status === "pago" ? `<span class="tag verde">sinal pago ${reais(sn.valor)}</span>` : sn.status === "pendente" ? `<span class="tag ouro" title="Sem o comprovante até este horário (e com o cliente ainda não chegado), o sistema libera o horário sozinho">sinal pendente ${reais(sn.valor)} · até ${new Date(sn.expira).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>` : "" : "")
     + (cli && cli.bloqueado ? `<span class="tag verm">bloqueado</span>` : cli && Gestao.faltas(cli) ? `<span class="tag verm">${Gestao.faltas(cli)} falta(s)</span>` : "") + ((a.extras || []).length ? `<span class="tag" title="${esc(a.extras.map(x => x.rotulo + " " + x.valor).join(" · "))}">${ic("message-circle-question")}respostas</span>` : "");
-  const btSinal = sn && sn.status === "pendente" && ["confirmado", "atrasado", "aguardando"].includes(s) ? `<button class="b p verde" data-a="sinalOk" data-id="${a.id}">${ic("badge-check")}Sinal recebido</button>` : "";
+  const btSinal = sn && sn.status === "pendente" && ["confirmado", "atrasado", "aguardando"].includes(s) ? `<button class="b p verde" data-a="sinalOk" data-id="${a.id}">${ic("badge-check")}Sinal recebido</button>${s === "aguardando" ? "" : `<button class="b p verm" data-a="semComprovante" data-id="${a.id}" title="O cliente não mandou o comprovante do Pix no WhatsApp">${ic("x")}Sem comprovante</button>`}` : "";
   const tempo = s === "atendimento" && a.iniciou != null ? `há ${Math.max(0, agora - a.iniciou)} min` : s === "atrasado" ? `${agora - a.inicio} min de atraso` : `até ${hhmm(a.fim)}`;
   return `<div class="ca st-${s} ${S.novos.has(a.id) ? "novo" : ""}"><div class="h">${hhmm(a.inicio)}<span>${tempo}</span></div>
     <div class="c">${esc(a.cliente)}</div><div class="s">${esc(servNomes(a.servicos))} · ${reais(a.total)}</div>
@@ -388,10 +388,12 @@ A.st = d => {
       <p class="dica" style="margin-top:6px"><b>O cliente pediu:</b> vale a regra do sinal (no prazo de devolução ele recebe de volta; fora do prazo, o sinal fica com a barbearia).<br><b>A barbearia cancelou:</b> o sinal é devolvido.</p>`,
       botoes: [{ t: "O cliente pediu", a: () => A.st({ ...d, quem: "cliente" }) }, { t: "A barbearia cancelou", cls: "ouro", a: () => A.st({ ...d, quem: "barbearia" }) }] });
   const a = d.quem === "cliente" ? Gestao.cancelarNoBalcao(d.id) : Api.mudarStatus(d.id, d.s);
+  if (!a || a.status !== d.s) { fechar(); desenhar(); return; } // o servidor recusou (o aviso dele já apareceu): não mostra "pronto"
   const esp = ["faltou", "cancelado"].includes(d.s) ? G().envios.filter(e => e.auto === "espera" && e.ref === a.id && e.status === "pendente").length : 0;
   if (d.s === "faltou") aviso(`Marcado como falta. O horário voltou para o site.${a.sinal && a.sinal.status === "retido" ? ` Sinal de ${reais(a.sinal.valor)} retido.` : ""}${esp ? ` ${esp} aviso(s) prontos para a lista de espera em Mensagens automáticas.` : ""}`);
   else if (d.s === "cancelado") aviso(`Horário cancelado e liberado no site.${a.sinal && a.sinal.status === "retido" ? ` Sinal de ${reais(a.sinal.valor)} retido (fora do prazo) e lançado no caixa.` : a.sinal && a.sinal.status === "devolver" ? ` Devolva o sinal de ${reais(a.sinal.valor)} ao cliente.` : ""}${esp ? ` ${esp} aviso(s) prontos para a lista de espera.` : ""}`);
   else aviso(`${esc(a.cliente)}: ${STATUS[d.s]}`);
+  if (window.Servidor && d.s === "faltou") Servidor.carregar(); // o servidor anotou a falta: busca a contagem certa antes de sugerir bloqueio
   fechar(); desenhar();
   // faltou de novo: sugere bloquear o agendamento online desse cliente
   const c = d.s === "faltou" && a.clienteId ? Gestao.cliente(a.clienteId) : null;
@@ -421,6 +423,7 @@ A["ver-ag"] = d => {
     botoes: [
       c && { t: "Ficha do cliente", a: () => A.ficha({ id: c.id }) },
       a.sinal && a.sinal.status === "pendente" && { t: "Sinal recebido", cls: "verde", a: () => A.sinalOk({ id: a.id }) },
+      a.sinal && a.sinal.status === "pendente" && ["confirmado", "atrasado"].includes(a.status) && { t: "Cancelar: sem comprovante", cls: "verm", a: () => A.semComprovante({ id: a.id }) },
       ["confirmado", "atrasado"].includes(s) && { t: "Cancelar horário", cls: "verm", a: () => { if (confirm("Cancelar? O horário volta a ficar livre no site.")) A.st({ id: a.id, s: "cancelado" }); } },
       ["confirmado", "atrasado"].includes(s) && { t: "Faltou", a: () => A.st({ id: a.id, s: "faltou" }) },
       ["confirmado", "atrasado"].includes(s) && { t: "Cliente chegou", cls: "verde", a: () => A.st({ id: a.id, s: "aguardando" }) },
@@ -463,6 +466,18 @@ A["agenda-vazio"] = (d, el, e) => {
   const min = ab + Math.floor(e.offsetY / AG_K / CONFIG.passo) * CONFIG.passo;
   A["novo-ag"]({ p: d.p, h: min });
 };
+/* o cliente agendou mas não mandou o comprovante do Pix no WhatsApp: o caixa libera o horário na hora (sem esperar o prazo) */
+A.semComprovante = d => {
+  const a = Api.ag(d.id); if (!a || !a.sinal || a.sinal.status !== "pendente") return aviso("Esse sinal não está mais pendente.");
+  if (!["confirmado", "atrasado"].includes(a.status)) return aviso("O cliente já chegou: não dá para cancelar por falta de comprovante.");
+  if (!confirm(`Cancelar o horário de ${a.cliente} às ${hhmm(a.inicio)}?\n\nUse quando o cliente não mandou o comprovante do Pix no WhatsApp. O horário volta para o site na hora.`)) return;
+  let c;
+  if (window.Servidor) c = Api.atualizar(a.id, { status: "cancelado", canceladoPor: "sinal", sinal: { status: "cancelado" } }); // um pedido só: nada fica pela metade
+  else { Api.atualizar(a.id, { canceladoPor: "sinal", sinal: { ...a.sinal, status: "cancelado" } }); c = Api.mudarStatus(a.id, "cancelado"); }
+  if (c && c.status === "cancelado") { Gestao.avisarEspera(c); fechar(); desenhar(); aviso(`Horário de ${esc(a.cliente)} cancelado (sem comprovante) e liberado no site.`); }
+  else { fechar(); desenhar(); }
+};
+A.contaConfirmar = d => { if (!window.Servidor) return; const e = Servidor.confirmarConta(d.id); if (e) return aviso(esc(e)); fechar(); desenhar(); aviso("Conta confirmada ✔ O cliente já vê o histórico dele no site."); };
 A.desbloq = d => { if (confirm("Liberar este horário? Ele volta a aparecer no site.")) { Api.desbloquear(d.id); desenhar(); } };
 A.bloquear = () => {
   const fs = [{ k: "prof", l: "Profissional", t: "select", op: () => G().profissionais.filter(p => p.ativo).map(p => [p.id, p.nome]) }, { k: "data", l: "Dia", t: "date", pad: S.data },
@@ -548,7 +563,7 @@ function criarBalcao(modo) {
   try {
     const ag = Api.criar({ data: hoje, inicio: ini, barbeiro: VD.prof, servicos: sv, cliente: c.nome, fone: c.fone, origem: "balcao", status: modo === "fila" ? "aguardando" : "atendimento", clienteId: c.id });
     if (modo !== "fila") Api.atualizar(ag.id, { iniciou: minutosAgora() });
-    aviso(modo === "fila" ? `Na fila: ${c.nome} às ${hhmm(ini)} com ${nomeProf(VD.prof)}.` : `Atendimento iniciado: ${c.nome} com ${nomeProf(VD.prof)}. Horário bloqueado no site.`);
+    aviso(modo === "fila" ? `Na fila: ${esc(c.nome)} às ${hhmm(ini)} com ${esc(nomeProf(VD.prof))}.` : `Atendimento iniciado: ${esc(c.nome)} com ${esc(nomeProf(VD.prof))}. Horário bloqueado no site.`);
     VD.prof = null; location.hash = "#/fila";
   } catch (e) { aviso(e.message); }
 }
@@ -1044,7 +1059,7 @@ A.ficha = d => {
     <div class="g2i"><div><table class="t"><tbody>
       <tr><td class="sub">WhatsApp</td><td>${esc(c.fone)}</td></tr><tr><td class="sub">Aniversário</td><td>${c.nasc ? dC(c.nasc) : "—"}</td></tr>
       <tr><td class="sub">Como conheceu</td><td>${esc(c.origem || "—")}</td></tr><tr><td class="sub">Aceita mensagens</td><td>${c.optin ? "Sim" : "Não"} · push no app: ${c.push ? "ativo" : "não"}</td></tr>
-      <tr><td class="sub">Conta no site</td><td>${c.conta ? `Sim, desde ${dC(c.conta.criado)} · boas-vindas ${c.descCadastroUsado ? `usado em ${dC(c.descCadastroUsado)}` : "disponível"}` : "Não criou conta"}</td></tr>
+      <tr><td class="sub">Conta no site</td><td>${c.conta ? `Sim, desde ${dC(c.conta.criado)} · boas-vindas ${c.descCadastroUsado ? `usado em ${dC(c.descCadastroUsado)}` : "disponível"}${c.conta.confirmada === false ? `<br><span class="tag ouro">aguardando confirmação</span> criada como “${esc((c.conta.dados || {}).nome || "")}”. Confira no balcão se é mesmo o dono deste WhatsApp. <button class="btn ouro" data-a="contaConfirmar" data-id="${esc(c.id)}">Confirmar conta</button>` : ""}` : "Não criou conta"}</td></tr>
       <tr><td class="sub">Faltas</td><td>${Gestao.faltas(c) ? `${Gestao.faltas(c)} · ${c.faltas.map(f => dC(f.data)).join(", ")}` : "Nenhuma"}${c.bloqueado ? ` · <span class="tag verm">bloqueado no site desde ${dC(c.bloqueado.data)}</span>` : Gestao.sugerirBloqueio(c) ? ` · <span class="tag ouro">sugerido bloquear</span>` : ""}</td></tr>
       <tr><td class="sub">Fidelidade</td><td>${Gestao.temFidelidade(c) ? `${st.fidelidade}/${g.config.fidelidade.meta} visitas` : "Só com conta no site"}</td></tr>
       <tr><td class="sub">Pacotes</td><td>${pacs.map(p => `${esc(g.pacotes.find(k => k.id === p.pacote).nome)} (saldo ${p.saldo > 900 ? "∞" : p.saldo}, vence ${dC(p.venc)})`).join("<br>") || "—"}</td></tr>

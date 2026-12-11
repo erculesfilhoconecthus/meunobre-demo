@@ -89,7 +89,7 @@ desenhar = function () { _desenharBase(); if (S.tela === "campanhas") previaCamp
 A.cpEnviar = () => {
   const r = lerRascunho(), g = G(), pub = Gestao.publico(r.publico); if (!r.msg.trim()) return aviso("Escreva a mensagem.");
   let n = 0;
-  if (r.canal !== "whatsapp") { n = pub.filter(c => c.push).length; Gestao.push(r.titulo, Gestao.texto(r.msg, null, { cupom: r.cupom, nome: "cliente" }).replace(/^cliente, /, ""), r.img ? "assets/fotos/" + r.img : undefined); }
+  if (r.canal !== "whatsapp") { n = pub.filter(c => c.push).length; Gestao.push(r.titulo, Gestao.texto(r.msg, null, { cupom: r.cupom, nome: "cliente" }).replace(/^cliente, /, ""), r.img ? "assets/fotos/" + r.img : undefined, r.publico === "todos" ? undefined : pub.map(c => c.id)); }
   const camp = { id: uid("cp"), data: hojeISO(), titulo: r.titulo, msg: r.msg, canal: r.canal, publico: r.publico, enviados: n, cupom: r.cupom, img: r.img };
   g.campanhas.push(camp); Gestao.salvar();
   if (r.canal === "push") { aviso(`Push enviado para ${n} cliente(s) ✔ (na demo: chega nas abas do site com avisos ativos).`); desenhar(); return; }
@@ -139,10 +139,10 @@ function marcarEnvio(f, canal, status) {
   Gestao.salvar();
 }
 A.autoEnviar = (d, el) => { const f = Gestao.filaAutomatica()[+d.i]; if (!f) return;
-  if (d.c === "push") Gestao.push(CONFIG.nome, f.msg);
+  if (d.c === "push") Gestao.push(CONFIG.nome, f.msg, undefined, f.c.id);
   marcarEnvio(f, d.c, "enviado"); setTimeout(desenhar, 300); };
 A.autoPular = d => { const f = Gestao.filaAutomatica()[+d.i]; if (f) { marcarEnvio(f, "-", "pulado"); desenhar(); } };
-A.autoPushTodos = () => { const g = G(); let n = 0; Gestao.filaAutomatica().forEach(f => { if (g.automacoes[f.auto].canal === "push" && f.c.push) { Gestao.push(CONFIG.nome, f.msg); marcarEnvio(f, "push", "enviado"); n++; } }); desenhar(); aviso(`${n} push enviado(s).`); };
+A.autoPushTodos = () => { const g = G(); let n = 0; Gestao.filaAutomatica().forEach(f => { if (g.automacoes[f.auto].canal === "push" && f.c.push) { Gestao.push(CONFIG.nome, f.msg, undefined, f.c.id); marcarEnvio(f, "push", "enviado"); n++; } }); desenhar(); aviso(`${n} push enviado(s).`); };
 
 /* ================================================================= AVALIAÇÕES */
 TELAS.avaliacoes = () => {
@@ -307,14 +307,14 @@ function formCadastro(chave, o, novo) {
       { t: "Salvar", cls: "ouro", a: () => { const v = lerCampos(C.campos); if (!v[(C.campos.find(f => f.k === "nome") || C.campos[0]).k]) return aviso("Preencha o nome.");
         const erro = C.validar ? C.validar(v, o) : null; if (erro) return aviso(erro);
         if (C.salvar) C.salvar(o, v, novo); else { Object.assign(o, v); if (novo) C.lista().push(o); }
-        Gestao.salvar(); if (C.depois) C.depois(); fechar(); desenhar(); aviso(`${C.nome[0].toUpperCase() + C.nome.slice(1)} salvo ✔`); } }].filter(Boolean) });
+        Gestao.salvar(); if (C.depois) C.depois(); fechar(); desenhar(); aviso(`${esc(C.nome[0].toUpperCase() + C.nome.slice(1))} salvo ✔`); } }].filter(Boolean) });
 }
 A.entradaEstoque = () => { const g = G(), fs = [{ k: "prod", l: "Produto", t: "select", op: () => g.produtos.map(p => [p.id, `${p.nome} (${p.estoque} un.)`]), w: "full" }, { k: "qtd", l: "Quantidade", t: "num", pad: 6 }, { k: "custo", l: "Custo unitário (R$)", t: "money" },
     { k: "pagar", l: "Lançar em contas a pagar", t: "check", pad: true }, { k: "venc", l: "Vencimento", t: "date", pad: somaDias(hojeISO(), 15) }];
   modal({ titulo: "Entrada de mercadoria", html: campos(fs), botoes: [{ t: "Dar entrada", cls: "ouro", a: () => { const v = lerCampos(fs), p = g.produtos.find(x => x.id === v.prod); if (!v.qtd) return;
     p.estoque += v.qtd; if (v.custo) p.custo = v.custo;
     if (v.pagar) g.pagar.push({ id: uid("cp"), desc: `Compra: ${v.qtd}× ${p.nome}`, fornecedor: p.fornecedor, categoria: "Produtos para revenda", valor: r2(v.qtd * p.custo), venc: v.venc, pago: null, conta: "banco" });
-    Gestao.salvar(); fechar(); desenhar(); aviso(`${p.nome}: estoque agora ${p.estoque} un.`); } }] }); };
+    Gestao.salvar(); fechar(); desenhar(); aviso(`${esc(p.nome)}: estoque agora ${p.estoque} un.`); } }] }); };
 A.exportar = () => { const st = Gestao.stats(), linhas = [["Nome", "WhatsApp", "Aniversário", "Segmento", "Visitas", "Gasto", "Última visita", "Aceita mensagens"],
     ...G().clientes.map(c => [c.nome, c.fone, c.nasc, st[c.id].segmento, st[c.id].visitas, st[c.id].gasto.toFixed(2).replace(".", ","), st[c.id].ultima || "", c.optin ? "sim" : "não"])];
   baixar("clientes-meu-nobre.csv", "﻿" + linhas.map(l => l.map(x => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n"), "text/csv"); };
@@ -487,8 +487,11 @@ function formUsuario(u, novo) {
       if (G().usuarios.some(x => x.login === v.login && x !== u)) return aviso("Esse usuário já existe.");
       if (!novo && unico("Administrador") && (v.perfil !== "Administrador" || !v.ativo)) return aviso("Este é o único Administrador: mantenha o perfil e ativo.");
       if (v.perfil !== "Personalizado") v.permissoes = PERFIS[v.perfil]; if (!v.permissoes.includes("inicio")) v.permissoes.unshift("inicio");
-      if (v.senha) { v.senhaH = Gestao.hashSenha(v.senha); } delete v.senha;
-      Object.assign(u, v); if (v.senhaH) u.senha = ""; if (novo) G().usuarios.push(u); Gestao.salvar(); fechar(); desenhar(); aviso("Usuário salvo ✔"); } }].filter(Boolean) });
+      const senhaNova = v.senha; if (window.Servidor && senhaNova && Servidor.senhaFraca(senhaNova)) return aviso(Servidor.senhaFraca(senhaNova));
+      if (v.senha) { v.senhaH = window.Servidor ? "no-servidor" : Gestao.hashSenha(v.senha); } delete v.senha;
+      Object.assign(u, v); if (v.senhaH) u.senha = ""; if (novo) G().usuarios.push(u); Gestao.salvar();
+      if (window.Servidor && senhaNova) { const e = Servidor.definirSenha(u.id, senhaNova); if (e) return aviso(e); }
+      fechar(); desenhar(); aviso("Usuário salvo ✔"); } }].filter(Boolean) });
 }
 // a tela do administrador usa o mesmo formulário da Equipe (com todos os perfis liberados)
 A.usuNovo = () => formAcesso({ id: uid("u"), nome: "", login: "", senha: "", perfil: "Recepção", permissoes: PERFIS["Recepção"], ativo: true }, true);
@@ -534,7 +537,7 @@ A.salvarCfg = () => {
 };
 A.taxasEditar = () => { if (!confirm("As taxas são as do contrato da maquininha. Só mude se a operadora mudou o contrato. Continuar?")) return; S.taxasEdit = true; desenhar(); };
 A.backup = () => baixar(`meu-nobre-backup-${hojeISO()}.json`, JSON.stringify({ gestao: G(), agenda: banco() }), "application/json");
-A.restaurar = (d, el) => { const f = el.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.gestao || !o.gestao.clientes) throw 0;
+A.restaurar = (d, el) => { const f = el.files[0]; if (!f) return; if (window.Servidor) return aviso("No sistema real o backup é restaurado no servidor, pelo suporte."); f.text().then(t => { try { const o = JSON.parse(t); if (!o.gestao || !o.gestao.clientes) throw 0;
   // backup restaurado vale como está: marca os ajustes únicos para não trocarem os produtos nem a foto que vieram nele
   o.gestao.ajustes = { ...(o.gestao.ajustes || {}), vinicius: 1, estoque0712: 1, bluefit: 1 };
   localStorage.setItem(GKEY, JSON.stringify(o.gestao)); if (o.agenda) localStorage.setItem(CHAVE, JSON.stringify(o.agenda)); location.reload(); } catch { aviso("Arquivo inválido."); } }); };

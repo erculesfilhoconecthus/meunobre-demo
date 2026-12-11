@@ -126,7 +126,8 @@ function semearGestao() {
         // sem punição além do sinal (pedido do dono): bloqueio desligado
         bloqueio: { faltas: 0 },
         campos: [
-          { id: "cx2", rotulo: "Tem alguma alergia?", tipo: "texto", opcoes: "", obrigatorio: false, ativo: true },
+          // 11/12: Sim/Não; com Sim abre "Qual?" curto (respostas padronizadas)
+          { id: "cx2", rotulo: "Tem alguma alergia?", tipo: "simdetalhe", detalhe: "Qual alergia? Em poucas palavras", opcoes: "", obrigatorio: false, ativo: true },
         ],
       } },
     // folgas, férias e feriados por período (prof "" = barbearia inteira)
@@ -389,6 +390,12 @@ const Gestao = {
       g.produtos = PRODUTOS_DONO.map(p => ({ ...p }));
       g.ajustes = { ...(g.ajustes || {}), estoque0712: 1 }; this._g = g; this.salvar();
     }
+    // alergia (11/12): de texto livre para Sim/Não + "Qual?" em quem já tinha os dados salvos, uma vez só
+    if (!(g.ajustes && g.ajustes.alergia1112)) {
+      const c = ((g.config && g.config.regras && g.config.regras.campos) || []).find(x => x.id === "cx2" && x.tipo === "texto" && /alergi/i.test(x.rotulo || ""));
+      if (c) { c.tipo = "simdetalhe"; c.detalhe = "Qual alergia? Em poucas palavras"; }
+      g.ajustes = { ...(g.ajustes || {}), alergia1112: 1 }; this._g = g; this.salvar();
+    }
     this._g = g; return g;
   },
   salvar(evento) {
@@ -568,6 +575,21 @@ const Gestao = {
 
   /* ---------- regras do agendamento online ---------- */
   regras() { return this.dados().config.regras; },
+  // resposta de uma pergunta extra (11/12). Sim/Não + detalhe: "Sim: <até 60 letras>" ou "Não"; com Sim o detalhe é obrigatório.
+  // Devolve { ok, valor, falta } (falta = "detalhe" ou "resposta" quando não dá para seguir). Usada no site e nos testes.
+  respostaExtra(c, valor, detalhe) {
+    let v = String(valor ?? "").trim().slice(0, 140);
+    if (c && c.tipo === "simdetalhe") {
+      if (v !== "Sim" && v !== "Não") v = "";
+      if (v === "Sim") {
+        const d = String(detalhe ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+        if (!d) return { ok: false, valor: "", falta: "detalhe" };
+        v = "Sim: " + d;
+      }
+    }
+    if (c && c.obrigatorio && !v) return { ok: false, valor: "", falta: "resposta" };
+    return { ok: true, valor: v, falta: "" };
+  },
   // folga, férias ou feriado no dia: da barbearia inteira (prof "") ou do barbeiro
   folgaEm(data, pid) { return (this.dados().folgas || []).find(f => data >= f.de && data <= f.ate && (!f.prof || !pid || f.prof === pid)) || null; },
   folgaLoja(data) { return (this.dados().folgas || []).find(f => !f.prof && data >= f.de && data <= f.ate) || null; },
@@ -591,6 +613,7 @@ const Gestao = {
   // sinal pago de um horário cancelado: devolve (no prazo) ou fica com a barbearia (entra no caixa)
   destinoSinal(a, motivo) { if (!a.sinal || a.sinal.status !== "pago") return null;
     if (this.sinalDevolvivel(a)) return { ...a.sinal, status: "devolver" };
+    if (window.Servidor) return { ...a.sinal, status: "retido" }; // sistema real: o servidor lança no financeiro (uma vez só, com o horário travado)
     this.dados().lancamentos.push({ id: uid("lc"), data: hojeISO(), tipo: "E", desc: `Sinal retido (${motivo}) · ${a.cliente}`, valor: a.sinal.valor, conta: "banco", categoria: "Atendimentos", ref: a.id });
     this.salvar("sinal"); return { ...a.sinal, status: "retido" }; },
   cancelarPeloCliente(agId) {
@@ -606,7 +629,9 @@ const Gestao = {
     const patch = { canceladoPor: "cliente" };
     if (a.sinal && a.sinal.status === "pago") patch.sinal = this.destinoSinal(a, "cliente cancelou fora do prazo");
     if (a.sinal && a.sinal.status === "pendente") patch.sinal = { ...a.sinal, status: "cancelado" };
-    Api.atualizar(agId, patch); Api.mudarStatus(agId, "cancelado"); this.avisarEspera(a); return Api.ag(agId);
+    if (window.Servidor) Api.atualizar(agId, { ...patch, status: "cancelado" }); // sistema real: um pedido só, nada fica pela metade
+    else { Api.atualizar(agId, patch); Api.mudarStatus(agId, "cancelado"); }
+    this.avisarEspera(a); return Api.ag(agId);
   },
   // quando um horário abre, quem está na lista de espera daquele dia ganha um aviso pronto para enviar
   avisarEspera(a) {
@@ -619,7 +644,11 @@ const Gestao = {
   },
   /* faltas e bloqueio de clientes (faltoso ou agendamento falso) */
   registrarFalta(a) {
+    // sistema real: o servidor retém o sinal, lança no financeiro e anota a falta (vale também para o app do barbeiro)
+    if (window.Servidor) return null;
     const c = a.clienteId ? this.cliente(a.clienteId) : this.clientePorFone(a.fone); if (!c) return null;
+    // marcado por conta ainda não confirmada pela equipe: não pesa no cadastro do dono do número
+    if (a.conta && (this.dados().clientes || []).some(x => x.conta && x.conta.confirmada === false && x.conta.id === a.conta)) return null;
     c.faltas = c.faltas || []; if (c.faltas.some(f => f.ag === a.id)) return c;
     c.faltas.push({ data: a.data, ag: a.id });
     if (a.sinal && a.sinal.status === "pago") { Api.atualizar(a.id, { sinal: { ...a.sinal, status: "retido" } });
@@ -732,6 +761,9 @@ const Gestao = {
 };
 
 /* ===================== aplica no site o que o dono cadastrou ===================== */
+// sistema real: gestão gravada no servidor, login e senhas conferidos lá (assets/servidor.js)
+if (window.Servidor) Servidor.ligarGestao(Gestao);
+
 (function aplicarNoSite() {
   const g = Gestao.dados(), n = g.negocio;
   const wa = (n.whatsapp || "").replace(/\D/g, "");

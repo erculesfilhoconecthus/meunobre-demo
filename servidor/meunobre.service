@@ -1,0 +1,22 @@
+# systemd: copie para /etc/systemd/system/meunobre.service, ajuste os caminhos e rode:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now meunobre
+[Unit]
+Description=Barbearia Meu Nobre (Node.js)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=meunobre
+WorkingDirectory=/opt/meunobre/servidor
+ExecStart=/usr/bin/node servidor.js
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/opt/meunobre
+
+[Install]
+WantedBy=multi-user.target

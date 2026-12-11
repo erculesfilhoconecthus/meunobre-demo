@@ -190,6 +190,8 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 
 <div class="toast" id="toast"></div>
 
+<script src="assets/modo.js"></script>
+<script src="assets/servidor.js"></script>
 <script src="assets/dados.js"></script>
 <script src="assets/gestao-dados.js"></script>
 <script>
@@ -208,7 +210,7 @@ $("entrar").onclick = entrar;
 [$("lUser"), $("lSenha")].forEach(i => i.onkeydown = e => { if (e.key === "Enter") entrar(); });
 function entrar() {
   const u = Gestao.login($("lUser").value, $("lSenha").value);
-  if (!u) { $("lErro").textContent = "Usuário ou senha incorretos."; $("lSenha").value = ""; return; }
+  if (!u) { $("lErro").textContent = (window.Servidor && Servidor.ultimoErro) || "Usuário ou senha incorretos."; $("lSenha").value = ""; return; }
   if (u.perfil === "Barbeiro" && !Gestao.prof(u.prof)) { $("lErro").textContent = "Seu acesso não está ligado a um profissional. Fale com o dono."; return; }
   if (u.perfil !== "Barbeiro" && !GERENCIA.includes(u.perfil)) { $("lErro").textContent = "Este app é dos barbeiros e do dono. A recepção usa o sistema da barbearia."; return; }
   try { localStorage.setItem("meunobre.painel.user", u.id); } catch {}
@@ -237,7 +239,7 @@ function abrirCancelar(id) {
 }
 $("sair").onclick = () => $("mSair").classList.add("on");
 $("sairNao").onclick = () => $("mSair").classList.remove("on");
-$("sairSim").onclick = () => { try { localStorage.removeItem("meunobre.painel.user"); } catch {} location.reload(); };
+$("sairSim").onclick = () => { try { localStorage.removeItem("meunobre.painel.user"); } catch {} if (window.Servidor) Servidor.sair(); location.reload(); };
 $("senhaBtn").onclick = () => { ["sAtual", "sNova", "sNova2"].forEach(i => $(i).value = ""); $("sErro").textContent = ""; $("mSenha").classList.add("on"); };
 $("sCancelar").onclick = () => $("mSenha").classList.remove("on");
 $("sSalvar").onclick = () => {
