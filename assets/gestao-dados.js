@@ -126,7 +126,8 @@ function semearGestao() {
         // sem punição além do sinal (pedido do dono): bloqueio desligado
         bloqueio: { faltas: 0 },
         campos: [
-          { id: "cx2", rotulo: "Tem alguma alergia?", tipo: "texto", opcoes: "", obrigatorio: false, ativo: true },
+          // 11/12: Sim/Não; com Sim abre "Qual?" curto (respostas padronizadas)
+          { id: "cx2", rotulo: "Tem alguma alergia?", tipo: "simdetalhe", detalhe: "Qual alergia? Em poucas palavras", opcoes: "", obrigatorio: false, ativo: true },
         ],
       } },
     // folgas, férias e feriados por período (prof "" = barbearia inteira)
@@ -389,6 +390,12 @@ const Gestao = {
       g.produtos = PRODUTOS_DONO.map(p => ({ ...p }));
       g.ajustes = { ...(g.ajustes || {}), estoque0712: 1 }; this._g = g; this.salvar();
     }
+    // alergia (11/12): de texto livre para Sim/Não + "Qual?" em quem já tinha os dados salvos, uma vez só
+    if (!(g.ajustes && g.ajustes.alergia1112)) {
+      const c = ((g.config && g.config.regras && g.config.regras.campos) || []).find(x => x.id === "cx2" && x.tipo === "texto" && /alergi/i.test(x.rotulo || ""));
+      if (c) { c.tipo = "simdetalhe"; c.detalhe = "Qual alergia? Em poucas palavras"; }
+      g.ajustes = { ...(g.ajustes || {}), alergia1112: 1 }; this._g = g; this.salvar();
+    }
     this._g = g; return g;
   },
   salvar(evento) {
@@ -568,6 +575,21 @@ const Gestao = {
 
   /* ---------- regras do agendamento online ---------- */
   regras() { return this.dados().config.regras; },
+  // resposta de uma pergunta extra (11/12). Sim/Não + detalhe: "Sim: <até 60 letras>" ou "Não"; com Sim o detalhe é obrigatório.
+  // Devolve { ok, valor, falta } (falta = "detalhe" ou "resposta" quando não dá para seguir). Usada no site e nos testes.
+  respostaExtra(c, valor, detalhe) {
+    let v = String(valor ?? "").trim().slice(0, 140);
+    if (c && c.tipo === "simdetalhe") {
+      if (v !== "Sim" && v !== "Não") v = "";
+      if (v === "Sim") {
+        const d = String(detalhe ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+        if (!d) return { ok: false, valor: "", falta: "detalhe" };
+        v = "Sim: " + d;
+      }
+    }
+    if (c && c.obrigatorio && !v) return { ok: false, valor: "", falta: "resposta" };
+    return { ok: true, valor: v, falta: "" };
+  },
   // folga, férias ou feriado no dia: da barbearia inteira (prof "") ou do barbeiro
   folgaEm(data, pid) { return (this.dados().folgas || []).find(f => data >= f.de && data <= f.ate && (!f.prof || !pid || f.prof === pid)) || null; },
   folgaLoja(data) { return (this.dados().folgas || []).find(f => !f.prof && data >= f.de && data <= f.ate) || null; },
