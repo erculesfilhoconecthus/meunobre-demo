@@ -66,12 +66,26 @@ async function main() {
   /* ---------- 4. agendamento pelo site ---------- */
   const hoje = R.hojeISO();
   let dia = null;
-  for (let i = 1; i <= 7 && !dia; i++) { const d = R.somaDias(hoje, i); if (R.horariosDoDia(g0, d)) dia = d; }
+  for (let i = 1; i <= 7 && !dia; i++) { const d = R.somaDias(hoje, i); const h = R.horariosDoDia(g0, d); if (h && h[1] - h[0] >= 480) dia = d; }
+  if (!dia) throw new Error("sem dia com expediente de 8 h ou mais nos próximos 7 dias");
   const abre = R.horariosDoDia(g0, dia)[0];
   const pedido = { data: dia, inicio: abre, barbeiro: "b1", servicos: ["corte-degrade"], cliente: "Cliente Teste", fone: "(92) 99999-1234", obs: "", extras: [{ id: "cx2", rotulo: "Tem alguma alergia?", valor: "não" }] };
   r = await chamar("POST", "/api/agendamentos", { ...pedido, total: 1, origem: "balcao", status: "concluido" });
   ok(r.s === 201, "cliente agenda pelo site", r.txt.slice(0, 120));
   const ag1 = r.j.ag;
+  ok(ag1.extras.length === 1 && ag1.extras[0].valor === "Não", "alergia: \"não\" vira \"Não\" (padronizado no servidor)", JSON.stringify(ag1.extras));
+  { // a regra da alergia direto na montagem (sem gravar): Sim + detalhe, texto livre de página antiga, Sim sem detalhe e vazio
+    const R1 = v => R.montarAgendamento(g0, { ...pedido, extras: [{ id: "cx2", rotulo: "Tem alguma alergia?", valor: v }] }, null);
+    const val = v => { const m = R1(v); return m.ag ? (m.ag.extras[0] || {}).valor : "ERRO " + m.erro; };
+    ok(val("Sim:   camarão   e  pomada ") === "Sim: camarão e pomada", "alergia: Sim com detalhe limpo", val("Sim:   camarão   e  pomada "));
+    ok(val("tenho rinite") === "Informou: tenho rinite", "alergia: texto livre (página antiga) fica como informado, sem inventar Sim", val("tenho rinite"));
+    ok(["Simples", "nenhuma", "Não tenho", "-", "nao"].map(val).join("|") === "Informou: Simples|Não|Não|Não|Não", "alergia: Simples/nenhuma/Não tenho/-/nao lidos certo", ["Simples", "nenhuma", "Não tenho", "-", "nao"].map(val).join("|"));
+    ok(val("Sim, camarão") === "Sim: camarão" && val("sim - dipirona") === "Sim: dipirona", "alergia: Sim com vírgula ou traço", val("Sim, camarão"));
+    ok(val(true) === undefined && val(1) === undefined, "alergia: valor que não é texto é descartado");
+    ok(val("Sim: " + "x".repeat(200)).length === 5 + 60, "alergia: detalhe cortado em 60 letras");
+    ok(val("Sim") === "Sim: (não informou qual)", "alergia: Sim sem detalhe não some", val("Sim"));
+    ok(val("") === undefined, "alergia: em branco não é gravada", String(val("")));
+  }
   ok(ag1.total === 40 && ag1.fim === abre + 30, "preço e duração vêm do servidor (ignora o que o navegador mandou)", `${ag1.total} ${ag1.fim - ag1.inicio}`);
   ok(ag1.origem === "site" && ag1.status === "confirmado", "visitante não escolhe origem nem status");
   ok(ag1.sinal && ag1.sinal.valor === 20 && ag1.sinal.status === "pendente" && ag1.sinal.expira > Date.now(), "sinal de 50% pendente com prazo");
@@ -212,7 +226,9 @@ async function main() {
 
   /* ---------- 11b. dia 2: conta do cliente, remarcar, cancelar, limites ---------- */
   let dia2 = null;
-  for (let i = 1; i <= 7 && !dia2; i++) { const d = R.somaDias(hoje, i); if (d !== dia && R.horariosDoDia(g0, d)) dia2 = d; }
+  // dia de expediente completo (o teste marca até 7h depois da abertura; domingo, 13h30–19h, não comporta)
+  for (let i = 1; i <= 7 && !dia2; i++) { const d = R.somaDias(hoje, i), h = R.horariosDoDia(g0, d); if (d !== dia && h && h[1] - h[0] >= 480) dia2 = d; }
+  if (!dia2) throw new Error("sem segundo dia com expediente de 8 h ou mais nos próximos 7 dias");
   const abre2 = R.horariosDoDia(g0, dia2)[0];
   const livre = g0.profissionais.find(p => p.id !== "b1" && !p.atendeDe && !p.atendeAte) || g0.profissionais[1];
   const conta = { nome: "Maria Cliente", fone: "(92) 98888-7777", nasc: "1990-05-10", email: "maria@exemplo.com", senha: "curta", optin: true };

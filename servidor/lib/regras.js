@@ -123,6 +123,19 @@ function montarAgendamento(doc, corpo, quem, agora = Date.now()) {
     if (x && typeof x === "object") Object.entries(x).slice(0, 6).forEach(([k, v]) => { if (/^[A-Za-z0-9_]{1,20}$/.test(k)) o[k] = typeof v === "boolean" || typeof v === "number" ? v : texto(String(v ?? ""), 300); });
     return o;
   }) : [];
+  // Sim/Não + detalhe (11/12): o servidor padroniza como o site ("Não" ou "Sim: <até 60 letras>")
+  const camposCfg = (((doc.config || {}).regras || {}).campos || []);
+  for (const x of extras) {
+    const c = camposCfg.find(k => k && k.id === x.id); if (!c || c.tipo !== "simdetalhe") continue;
+    // página antiga guardada no celular ainda manda texto livre: não recusa o horário, guarda sem inventar "Sim"
+    const v = (typeof x.valor === "string" ? x.valor : "").replace(/\s+/g, " ").trim();
+    const sim = /^sim(?:\s*[:,.;-]\s*|\s+|$)(.*)$/i.exec(v), det = sim ? sim[1].replace(/^[\s:,.;-]+/, "").trim() : "";
+    if (!v) x.valor = "";
+    else if (/^(n[ãa]o|n[ãa]o tenho|n[ãa]o possuo|nenhuma?|nada|-+)[.!]?$/i.test(v)) x.valor = "Não";
+    else if (sim) x.valor = det ? "Sim: " + det.slice(0, 60) : "Sim: (não informou qual)";
+    else x.valor = "Informou: " + v.slice(0, 60);
+  }
+  for (let i = extras.length - 1; i >= 0; i--) if (extras[i].valor === "") extras.splice(i, 1);
 
   const id = "ag" + agora.toString(36) + Math.random().toString(36).slice(2, 8);
   const ag = {
