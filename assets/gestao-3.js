@@ -111,23 +111,26 @@ A.bloqCli = d => { const c = Gestao.cliente(d.id); if (!c || !confirm(`Bloquear 
 A.desbloqCli = d => { Gestao.desbloquear(d.id); desenhar(); aviso("Cliente desbloqueado ✔"); };
 
 /* ---------- 5. perguntas extras no agendamento ---------- */
-const TIPOS_CAMPO = [["texto", "Texto livre"], ["simnao", "Sim ou não"], ["opcoes", "Lista de opções"]];
+const TIPOS_CAMPO = [["texto", "Texto livre"], ["simnao", "Sim ou não"], ["simdetalhe", "Sim ou não + detalhe se Sim"], ["opcoes", "Lista de opções"]];
 function regCampos() {
   const cs = Gestao.regras().campos || [];
   return `<div class="aviso">${ic("list-checks")}<span>Perguntas que aparecem no passo "Seus dados" do site. As respostas aparecem no cartão do atendimento, no app do barbeiro e na mensagem do WhatsApp.</span></div>
     <div class="ferr"><span class="sp"></span><button class="b ouro" data-a="campoNovo">${ic("plus")}Nova pergunta</button></div>
     <div class="cartao tw"><table class="t"><thead><tr><th>Pergunta</th><th>Tipo</th><th>Obrigatória</th><th>No site</th><th></th></tr></thead><tbody>
-    ${cs.map(c => `<tr><td><b>${esc(c.rotulo)}</b>${c.tipo === "opcoes" ? `<div class="dica">${esc(c.opcoes)}</div>` : ""}</td><td>${(TIPOS_CAMPO.find(t => t[0] === c.tipo) || [, c.tipo])[1]}</td>
+    ${cs.map(c => `<tr><td><b>${esc(c.rotulo)}</b>${c.tipo === "opcoes" ? `<div class="dica">${esc(c.opcoes)}</div>` : c.tipo === "simdetalhe" ? `<div class="dica">Se Sim: ${esc(c.detalhe || "Qual? Em poucas palavras")}</div>` : ""}</td><td>${(TIPOS_CAMPO.find(t => t[0] === c.tipo) || [, c.tipo])[1]}</td>
       <td>${SIM(c.obrigatorio)}</td><td>${SIM(c.ativo)}</td><td class="n"><button class="b p" data-a="campoEditar" data-id="${c.id}">Editar</button> <button class="b p" data-a="campoTira" data-id="${c.id}">Excluir</button></td></tr>`).join("") || vazio("Nenhuma pergunta extra.", 5)}
     </tbody></table></div>`;
 }
 function formCampo(c) {
   const novo = !c; c = c || { id: uid("cx"), rotulo: "", tipo: "texto", opcoes: "", obrigatorio: false, ativo: true };
   const fs = [{ k: "rotulo", l: "Pergunta", w: "full", ph: "Ex.: Como conheceu a Meu Nobre?" }, { k: "tipo", l: "Tipo de resposta", t: "select", op: TIPOS_CAMPO },
-    { k: "opcoes", l: "Opções (separe por ;)", ph: "Instagram; Indicação; Google", dica: "Só para Lista de opções." }, { k: "obrigatorio", l: "Resposta obrigatória", t: "check" }, { k: "ativo", l: "Mostrar no site", t: "check" }];
+    { k: "opcoes", l: "Opções (separe por ;)", ph: "Instagram; Indicação; Google", dica: "Só para Lista de opções." },
+    { k: "detalhe", l: "Pergunta do detalhe (quando Sim)", ph: "Ex.: Qual alergia? Em poucas palavras", dica: "Só para Sim ou não + detalhe. Aparece quando o cliente marca Sim e é obrigatória." },
+    { k: "exemplo", l: "Exemplo dentro do campo (opcional)", ph: "Ex.: camarão, pomada com álcool", dica: "Só para Sim ou não + detalhe." }, { k: "obrigatorio", l: "Resposta obrigatória", t: "check" }, { k: "ativo", l: "Mostrar no site", t: "check" }];
   modal({ titulo: novo ? "Nova pergunta" : "Editar pergunta", html: campos(fs, c), botoes: [{ t: "Salvar", cls: "ouro", a: () => {
     const v = lerCampos(fs); if (!v.rotulo) return aviso("Escreva a pergunta."); if (v.tipo === "opcoes" && v.opcoes.split(";").filter(x => x.trim()).length < 2) return aviso("Informe ao menos 2 opções separadas por ;");
-    Object.assign(c, { ...v, rotulo: v.rotulo.slice(0, 120) }); const r = Gestao.regras(); r.campos = r.campos || []; if (novo) r.campos.push(c);
+    if (v.tipo === "simdetalhe" && !String(v.detalhe || "").trim()) v.detalhe = "Qual? Em poucas palavras";
+    Object.assign(c, { ...v, rotulo: v.rotulo.slice(0, 120), detalhe: String(v.detalhe || "").trim().slice(0, 80), exemplo: String(v.exemplo || "").trim().slice(0, 80) }); const r = Gestao.regras(); r.campos = r.campos || []; if (novo) r.campos.push(c);
     Gestao.salvar("regras"); fechar(); desenhar(); aviso("Pergunta salva ✔"); } }] });
 }
 A.campoNovo = () => formCampo(null);
